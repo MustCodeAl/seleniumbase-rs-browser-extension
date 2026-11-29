@@ -115,7 +115,7 @@ registerView({
         h("h3", { text: "Rust ContextOptions & Fingerprint" }),
         h(
           "p",
-          { class: "sub", text: "Ready-to-run Rust code using seleniumbase_rs::evasion::Fingerprint and ContextOptions." },
+          { class: "sub", text: "Ready-to-run Rust code using seleniumbase_rs_stealth::identity::fingerprint::Fingerprint and ContextOptions." },
         ),
         h("div", { class: "bar" }, copyBtn, exportBtn),
         h("pre", { style: "max-height: 200px; font-size: 11px;" }, h("code", { text: generated.code })),

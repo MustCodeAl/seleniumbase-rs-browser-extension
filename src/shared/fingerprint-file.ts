@@ -3,7 +3,7 @@
 // reads a file the person picked, and this module checks it and lines it up with the
 // page's own report.
 //
-// The format (src/evasion/fingerprint.rs and settings.rs of seleniumbase-rs): one JSON
+// The format (`seleniumbase-rs-stealth::identity::fingerprint` and settings.rs): one JSON
 // object, one entry per setting. An entry is the setting's value, or one of the words
 // "natural", "random" and "off" (any case); a missing entry, a null and "natural" all
 // mean the browser's own value. "off" means something only for the settings listed

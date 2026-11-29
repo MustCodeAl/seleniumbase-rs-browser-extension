@@ -1,5 +1,5 @@
-// "What this page sees" as a seleniumbase-rs `Fingerprint` (fingerprint API v2,
-// src/evasion/fingerprint.rs and settings.rs, as of 0.7.0).
+// "What this page sees" as a `Fingerprint` (fingerprint API v2, moved from
+// `seleniumbase-rs::evasion` to `seleniumbase-rs-stealth::identity::fingerprint`).
 //
 // In API v2 the JSON of a Fingerprint is one entry per setting, and an entry is the
 // setting's value, or one of the words "natural", "random" and "off". Here every
