@@ -1,0 +1,105 @@
+# GitLab CI for seleniumbase-rs-companion, using mise (https://mise.jdx.dev).
+#
+#   extension  bun install, unit tests, typecheck, manifest rules, web-ext lint
+#   e2e-lint   rustfmt, clippy, and non-browser ActionRecorder parity test in e2e/
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_COMMIT_BRANCH =~ /^(lane|batch)\//'
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+default:
+  interruptible: true
+  retry:
+    max: 1
+    when: runner_system_failure
+
+variables:
+  RUST_VERSION: "1.100"
+  CARGO_BUILD_JOBS: "2"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_TERM_COLOR: always
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  MISE_VERSION: "v2026.12.0"
+  MISE_INSTALL_PATH: /usr/local/bin/mise
+
+.rules_automatic:
+  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  - if: '$CI_COMMIT_BRANCH =~ /^(lane|batch)\//'
+  - if: $CI_PIPELINE_SOURCE == "web"
+    when: manual
+    allow_failure: true
+
+.mise_install:
+  - command -v mise >/dev/null || curl --proto '=https' --tlsv1.2 -fsSL https://mise.run | sh
+  - mise --version
+  - mise install
+
+extension:
+  image: ghcr.io/jdx/mise:2026.12.0-debian
+  rules:
+    - !reference [.rules_automatic]
+  variables:
+    MISE_ENABLE_TOOLS: bun,node
+    MISE_DATA_DIR: $CI_PROJECT_DIR/.mise
+    MISE_CACHE_DIR: $CI_PROJECT_DIR/.mise/cache
+  cache:
+    key:
+      prefix: mise-extension-amd64
+      files:
+        - mise.toml
+        - bun.lock
+    paths:
+      - .mise/installs/
+      - .mise/cache/
+      - node_modules/
+    when: always
+  before_script:
+    - mise install
+  script:
+    - mise exec -- bun install --frozen-lockfile
+    - mise run test
+    - mise run lint
+
+e2e-lint:
+  image: rust:${RUST_VERSION}-bookworm
+  rules:
+    - !reference [.rules_automatic]
+  variables:
+    MISE_ENABLE_TOOLS: rust,bun
+    MISE_DATA_DIR: $CI_PROJECT_DIR/.mise
+    MISE_CACHE_DIR: $CI_PROJECT_DIR/.mise/cache
+  cache:
+    - key:
+        prefix: rust-e2e-target
+        files:
+          - e2e/Cargo.lock
+      paths:
+        - .cargo/registry/index/
+        - .cargo/registry/cache/
+        - .cargo/git/db/
+        - e2e/target/
+      when: always
+    - key:
+        prefix: mise-e2e-amd64
+        files:
+          - mise.toml
+      paths:
+        - .mise/installs/
+        - .mise/cache/
+      when: always
+  before_script:
+    - !reference [.mise_install]
+    - mise exec -- rustup component add clippy rustfmt
+    - mise exec -- rustup show active-toolchain
+  script:
+    - mise run e2e:lint
+    - mise exec -- cargo test --manifest-path e2e/Cargo.toml --test e2e

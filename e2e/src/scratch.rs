@@ -30,13 +30,13 @@ impl Scratch {
 name = "scratch"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 publish = false
 
 [workspace]
 
 [dependencies]
-seleniumbase-rs = { git = "https://github.com/MustCodeAl/seleniumbase-rs", tag = "v0.8.6", features = ["test-util"] }
+seleniumbase-rs = { git = "https://github.com/MustCodeAl/seleniumbase-rs", tag = "v0.15.0", features = ["test-util"] }
 # No tokio line: the exports import it with `use seleniumbase_rs::tokio;`.
 "#;
         std::fs::write(dir.path().join("Cargo.toml"), manifest)?;

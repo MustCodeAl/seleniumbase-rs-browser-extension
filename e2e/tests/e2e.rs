@@ -21,7 +21,9 @@ use sbrs_companion_e2e::lab::{
 use sbrs_companion_e2e::scratch::{Scratch, headless};
 use seleniumbase_rs::api::recorder::{ActionRecorder, RecordedCommand};
 use seleniumbase_rs::sb_cdp::Key;
-use seleniumbase_rs::{BrowserType, Fingerprint, OsType, ScreenSize};
+use seleniumbase_rs_stealth::identity::fingerprint::{
+    BrowserType, Fingerprint, OsType, ScreenSize,
+};
 use serde_json::{Value, json};
 
 fn golden(name: &str) -> PathBuf {

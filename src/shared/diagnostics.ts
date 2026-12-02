@@ -144,7 +144,7 @@ export function detectProtections(page: {
       isBlocked: cfBlocked,
       description: `Cloudflare protection detected (${cfSignals.join(", ")}).`,
       signals: cfSignals,
-      mitigation: "Use seleniumbase-rs stealth mode or `uc_gui_click_captcha()` / pure CDP `page.turnstile_solver()`.",
+      mitigation: "Use seleniumbase-rs stealth mode or `uc_gui_click_captcha()` / pure CDP `page.solve_captcha()`.",
     });
   }
 
@@ -460,7 +460,7 @@ export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
       status: "info",
       headline: "Turnstile challenge detected",
       detail: `Active Cloudflare Turnstile detected on this page (${parts.join("; ")}).`,
-      recommendation: "Use seleniumbase-rs with uc_gui_click_captcha() or CDP page.turnstile_solver() to solve.",
+      recommendation: "Use seleniumbase-rs with uc_gui_click_captcha() or CDP page.solve_captcha() to solve.",
     });
   } else if (protections.length > 0) {
     for (const p of protections) {

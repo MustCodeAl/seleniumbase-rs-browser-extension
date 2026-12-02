@@ -2,7 +2,7 @@
 name = "sbrs-companion-e2e"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "MIT"
 publish = false
 description = "Loads the companion extension into a real Chrome through seleniumbase-rs and checks it"
@@ -13,10 +13,13 @@ description = "Loads the companion extension into a real Chrome through selenium
 [dependencies]
 # The crate the extension exports tests for. test-util is what the repository's
 # own browser tests use.
-seleniumbase-rs = { git = "https://github.com/MustCodeAl/seleniumbase-rs", tag = "v0.8.6", features = ["test-util"] }
+seleniumbase-rs = { git = "https://github.com/MustCodeAl/seleniumbase-rs", tag = "v0.15.0", features = ["test-util"] }
 serde_json = "1"
 tempfile = "3"
 tokio = { version = "1.53", features = ["macros", "rt-multi-thread", "time", "net", "io-util", "process", "fs", "sync"] }
+
+[dev-dependencies]
+seleniumbase-rs-stealth = { git = "https://github.com/MustCodeAl/seleniumbase-rs-stealth", tag = "v0.15.0", default-features = false }
 
 [lints.rust]
 unsafe_code = "forbid"
