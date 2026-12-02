@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { evaluateAntiBot, type AntiBotProbeData } from "../src/shared/diagnostics.ts";
+import { evaluateAntiBot, type AntiBotProbeData } from "../../src/shared/fingerprint/diagnostics.ts";
 
 describe("Anti-Bot & Fingerprint Diagnostics", () => {
   test("detects navigator.webdriver leak", () => {

@@ -4,7 +4,7 @@
 // place the file goes. The recorder's export and the Page tab's fingerprint export
 // both use it.
 
-import { h } from "./dom.ts";
+import { h } from "./browser/dom.ts";
 import type { ExportedFile } from "./protocol.ts";
 
 /** Offers `file` to the person as a download. */

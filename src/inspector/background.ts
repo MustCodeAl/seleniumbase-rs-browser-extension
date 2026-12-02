@@ -2,8 +2,8 @@
 // last pick for the panel, and run the "what this page sees" probe in the page's
 // own world.
 
-import { ext } from "../shared/api.ts";
-import { toFingerprint } from "../shared/fingerprint.ts";
+import { ext } from "../shared/browser/api.ts";
+import { toFingerprint } from "../shared/fingerprint/fingerprint.ts";
 import { isRecord } from "../shared/guards.ts";
 import { MSG } from "../shared/protocol.ts";
 import type { PickResult } from "../shared/pickview.ts";

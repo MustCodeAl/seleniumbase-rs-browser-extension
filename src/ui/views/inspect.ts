@@ -2,7 +2,7 @@
 // PageArena DOM pruner preview, and show the last pick.
 
 import { thirtyfourBy } from "../../shared/calls.ts";
-import { h } from "../../shared/dom.ts";
+import { h } from "../../shared/browser/dom.ts";
 import { errorText } from "../../shared/guards.ts";
 import { MSG } from "../../shared/protocol.ts";
 import { type PickResult, copyButton, renderPick } from "../../shared/pickview.ts";

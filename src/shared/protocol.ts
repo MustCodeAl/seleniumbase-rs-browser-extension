@@ -11,7 +11,7 @@
 //
 // Types are written here so the sender and the receiver cannot drift apart.
 
-import type { Fingerprint, PageProbe } from "./fingerprint.ts";
+import type { Fingerprint, PageProbe } from "./fingerprint/fingerprint.ts";
 import { isRecord } from "./guards.ts";
 import type { PickResult } from "./pickview.ts";
 import type { Step } from "./steps.ts";

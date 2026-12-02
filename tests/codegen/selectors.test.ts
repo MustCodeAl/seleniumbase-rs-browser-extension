@@ -6,10 +6,10 @@ import {
   looksGenerated,
   roleOf,
   selectorSyntax,
-} from "../src/shared/selectors.ts";
-import { cssEscape, cssString, normalizeSpace, xpathLiteral } from "../src/shared/escape.ts";
-import { dom, nth } from "./dom.ts";
-import { must } from "./support.ts";
+} from "../../src/shared/selectors.ts";
+import { cssEscape, cssString, normalizeSpace, xpathLiteral } from "../../src/shared/escape.ts";
+import { dom, nth } from "../dom.ts";
+import { must } from "../support.ts";
 
 const values = (result: GeneratedSelectors) => result.candidates.map((c) => c.value);
 const first = (result: GeneratedSelectors) => must(result.best, "a best selector").value;

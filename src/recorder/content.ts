@@ -8,8 +8,8 @@
 // The value of a password or payment field is never read: `isSensitiveField`
 // decides before `.value` is touched.
 
-import { ext } from "../shared/api.ts";
-import { isElement } from "../shared/dom.ts";
+import { ext } from "../shared/browser/api.ts";
+import { isElement } from "../shared/browser/dom.ts";
 import { isRecord } from "../shared/guards.ts";
 import { MSG, type Message, isMessage, message } from "../shared/protocol.ts";
 import { INTERACTIVE_SELECTOR, generateSelectors } from "../shared/selectors.ts";

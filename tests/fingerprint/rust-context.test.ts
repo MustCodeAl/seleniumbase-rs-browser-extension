@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { generateRustContextOptions, generateRustAntibotDetectorCode } from "../src/shared/rust-context.ts";
-import type { PageProbe } from "../src/shared/fingerprint.ts";
+import { generateRustContextOptions, generateRustAntibotDetectorCode } from "../../src/shared/fingerprint/rust-context.ts";
+import type { PageProbe } from "../../src/shared/fingerprint/fingerprint.ts";
 
 describe("generateRustContextOptions", () => {
   test("generates ready-to-run Rust code with Fingerprint and ContextOptions", () => {

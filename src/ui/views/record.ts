@@ -1,9 +1,9 @@
 // The Record view: start and stop, the steps (edit, move, delete), and export.
 
-import { ext } from "../../shared/api.ts";
+import { ext } from "../../shared/browser/api.ts";
 import { type ExportFormat, FORMATS, isExportFormat } from "../../shared/codegen/index.ts";
-import { copyText } from "../../shared/clipboard.ts";
-import { h } from "../../shared/dom.ts";
+import { copyText } from "../../shared/browser/clipboard.ts";
+import { h } from "../../shared/browser/dom.ts";
 import { downloadFile } from "../../shared/download.ts";
 import { errorText } from "../../shared/guards.ts";
 import { type ExportedFile, MSG, type RecorderSnapshot } from "../../shared/protocol.ts";

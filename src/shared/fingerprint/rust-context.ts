@@ -2,7 +2,7 @@
 // seleniumbase-rs-stealth Fingerprint, and the `antibot-detector` plugin crate.
 
 import type { PageProbe } from "./fingerprint.ts";
-import { rustStr } from "./rust.ts";
+import { rustStr } from "../rust.ts";
 
 export interface RustContextOptionsCode {
   filename: string;

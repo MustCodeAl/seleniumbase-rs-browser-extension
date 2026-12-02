@@ -10,11 +10,11 @@ import {
   fingerprintText,
   languageList,
   toFingerprint,
-} from "../src/shared/fingerprint.ts";
-import { must } from "./support.ts";
+} from "../../src/shared/fingerprint/fingerprint.ts";
+import { must } from "../support.ts";
 
 /** The recorded probe results, and the JSON the extension writes for each (API v2, pinned). */
-const GOLDEN = join(import.meta.dir, "golden", "fingerprints");
+const GOLDEN = join(import.meta.dir, "..", "golden", "fingerprints");
 
 /** The hints of a fingerprint that has them; a test that finds "off" or none fails. */
 function hintsOf(fp: Fingerprint) {
@@ -191,7 +191,7 @@ describe("toFingerprint", () => {
 
 // The probe results in tests/golden/fingerprints/probes are what `probePage` returns in a page
 // (one file per browser), and tests/golden/fingerprints/page holds the exact text the extension
-// writes for each. `UPDATE_GOLDEN=1 bun test tests/fingerprint.test.ts` rewrites the pinned files
+// writes for each. `UPDATE_GOLDEN=1 bun test tests/fingerprint/fingerprint.test.ts` rewrites the pinned files
 // after a deliberate change to the mapping; the e2e crate then reads them with seleniumbase-rs.
 describe("the JSON written for each recorded probe (API v2, pinned)", () => {
   const names = readdirSync(join(GOLDEN, "probes"))

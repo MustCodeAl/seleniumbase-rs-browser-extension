@@ -7,9 +7,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { basecaseProgram } from "../src/shared/codegen/basecase.ts";
-import { cdpProgram } from "../src/shared/codegen/cdp.ts";
-import { type Step, step, targetOf } from "../src/shared/steps.ts";
+import { basecaseProgram } from "../../src/shared/codegen/basecase.ts";
+import { cdpProgram } from "../../src/shared/codegen/cdp.ts";
+import { type Step, step, targetOf } from "../../src/shared/steps.ts";
 
 /** One action of tests/golden/parity-actions.json, as `ActionRecorder::record` takes it. */
 interface Action {
@@ -18,7 +18,7 @@ interface Action {
   value?: string;
 }
 
-const golden = (name: string) => readFileSync(join(import.meta.dir, "golden", name), "utf8");
+const golden = (name: string) => readFileSync(join(import.meta.dir, "..", "golden", name), "utf8");
 const actions = JSON.parse(golden("parity-actions.json")) as Action[];
 
 const on = (a: Action) => ({ target: targetOf(a.target) });

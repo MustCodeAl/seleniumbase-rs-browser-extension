@@ -78,7 +78,7 @@ Every file under `src/`, `scripts/` and `tests/` is TypeScript with `strict`, `n
 `tsc` only checks: Bun runs and bundles the TypeScript itself, and the build writes plain `.js` files into
 `dist/<browser>/`, where the manifests and the html pages name them. Imports name the `.ts` file
 (`import { rustStr } from "./rust.ts"`), and so does a `feature.json` (`"background": "background.ts"`). The
-WebExtension types are `@types/chrome` (the code is written against `ext` in `src/shared/api.ts`, typed as
+WebExtension types are `@types/chrome` (the code is written against `ext` in `src/shared/browser/api.ts`, typed as
 Chrome's namespace, which Firefox's `browser` matches for the calls made here); there are no runtime
 dependencies. `any` needs a `// any: <why>` comment, and `bun run lint` fails without one.
 
@@ -87,14 +87,14 @@ dependencies. `any` needs a `// any: <why>` comment, and `bun run lint` fails wi
 ```
 src/
   manifest/base.json     manifest keys for every browser; base.json's "chrome" and "firefox" keys are per browser
-  shared/                no browser APIs except api.ts: selector generation, code generation, the step model
+  shared/                no browser APIs except browser/api.ts: selector generation, code generation, the step model
     selectors.ts           generateSelectors(): candidates in order of preference, each with its match count
     steps.ts               the step model, merging typing, masking secrets, sanitising incoming steps
     codegen/               cdp.ts, basecase.ts, replay.ts (DevTools Recorder JSON, both ways), index.ts
+    browser/               api.ts, dom.ts, clipboard.ts, pagearena.ts
+    fingerprint/           fingerprint.ts (API v2 JSON), fingerprint-file.ts (validate & compare), diagnostics.ts, rust-context.ts
     rust.ts                rustStr() and friends: everything recorded goes into Rust through these
-    fingerprint.ts         the page report as API v2 Fingerprint JSON; the export file name
-    fingerprint-file.ts    reads a Fingerprint file (v2 yes, flat v1 refused) and compares it with a page
-    calls.ts, protocol.ts, api.ts, dom.ts, download.ts, clipboard.ts, pickview.ts, guards.ts
+    calls.ts, protocol.ts, download.ts, pickview.ts, guards.ts
   background/            the router: registerHandler(type, handler, from); store.ts helpers
   recorder/  inspector/  devtools-recorder/    one folder per feature (see below)
   ui/                    the panel (popup, side panel, sidebar) and its views

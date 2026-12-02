@@ -10,11 +10,11 @@ import {
   readFingerprint,
   readFingerprintFile,
   readFingerprintText,
-} from "../src/shared/fingerprint-file.ts";
-import { type PageProbe, toFingerprint } from "../src/shared/fingerprint.ts";
-import { must } from "./support.ts";
+} from "../../src/shared/fingerprint/fingerprint-file.ts";
+import { type PageProbe, toFingerprint } from "../../src/shared/fingerprint/fingerprint.ts";
+import { must } from "../support.ts";
 
-const GOLDEN = join(import.meta.dir, "golden", "fingerprints");
+const GOLDEN = join(import.meta.dir, "..", "golden", "fingerprints");
 
 /** A file or a page report that is expected to pass the checks. */
 function accepted(reading: Reading): FingerprintFile {

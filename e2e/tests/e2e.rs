@@ -175,7 +175,7 @@ fn the_json_the_page_tab_writes_is_a_seleniumbase_rs_fingerprint() {
     assert_eq!(phone.pixel_ratio().value(), Some(&2.625));
 }
 
-/// The extension's own checks of a fingerprint file (`src/shared/fingerprint-file.ts`)
+/// The extension's own checks of a fingerprint file (`src/shared/fingerprint/fingerprint-file.ts`)
 /// agree with seleniumbase-rs 0.7.0 on the shared cases: every accepted case
 /// deserialises, every refused one does not. Needs no browser.
 #[test]
