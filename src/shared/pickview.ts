@@ -3,9 +3,9 @@
 // supplies its own CSS for the classes used here (row, badge, label, sub).
 
 import type { Call } from "./calls.ts";
-import { copyText } from "./clipboard.ts";
-import { type Child, h } from "./dom.ts";
-import type { PageArenaResult } from "./pagearena.ts";
+import { copyText } from "./browser/clipboard.ts";
+import { type Child, h } from "./browser/dom.ts";
+import type { PageArenaResult } from "./browser/pagearena.ts";
 import type { GeneratedCandidate } from "./selectors.ts";
 
 /** What the picker found: the element, its selectors with match counts, and the calls for both engines. */

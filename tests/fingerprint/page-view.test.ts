@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type PageProbe, toFingerprint } from "../src/shared/fingerprint.ts";
-import { isElement } from "../src/shared/dom.ts";
-import { MSG, type Replies } from "../src/shared/protocol.ts";
-import { type ViewContext, views } from "../src/ui/registry.ts";
-import "../src/ui/views/page.ts"; // registers the view
-import { type InstalledDom, installDom } from "./dom.ts";
-import { must } from "./support.ts";
+import { type PageProbe, toFingerprint } from "../../src/shared/fingerprint/fingerprint.ts";
+import { isElement } from "../../src/shared/browser/dom.ts";
+import { MSG, type Replies } from "../../src/shared/protocol.ts";
+import { type ViewContext, views } from "../../src/ui/registry.ts";
+import "../../src/ui/views/page.ts"; // registers the view
+import { type InstalledDom, installDom } from "../dom.ts";
+import { must } from "../support.ts";
 
-const GOLDEN = join(import.meta.dir, "golden", "fingerprints");
+const GOLDEN = join(import.meta.dir, "..", "golden", "fingerprints");
 const probeText = (name: string) => readFileSync(join(GOLDEN, "probes", `${name}.json`), "utf8");
 // JSON.parse is untyped; the file is a probe report.
 const probeOf = (name: string) => JSON.parse(probeText(name)) as PageProbe;

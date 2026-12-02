@@ -7,7 +7,7 @@
 // `storage.session`, which is cleared when the browser closes. All reads and
 // writes go through one lock.
 
-import { ext } from "../shared/api.ts";
+import { ext } from "../shared/browser/api.ts";
 import { generate, isExportFormat } from "../shared/codegen/index.ts";
 import { isRecord } from "../shared/guards.ts";
 import { MSG, type Message, type RecorderSettings, type RecorderSnapshot, message } from "../shared/protocol.ts";

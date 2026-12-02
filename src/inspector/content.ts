@@ -5,12 +5,12 @@
 // cancels. Everything is drawn in a closed shadow root, so the page's styles and
 // scripts neither reach the panel nor are changed by it.
 
-import { ext } from "../shared/api.ts";
+import { ext } from "../shared/browser/api.ts";
 import { callsFor } from "../shared/calls.ts";
-import { h } from "../shared/dom.ts";
+import { h } from "../shared/browser/dom.ts";
 import { MSG, type Message, isMessage, message } from "../shared/protocol.ts";
 import { type PickResult, copyButton, renderPick } from "../shared/pickview.ts";
-import { pruneAndCountTokens } from "../shared/pagearena.ts";
+import { pruneAndCountTokens } from "../shared/browser/pagearena.ts";
 import { INTERACTIVE_SELECTOR, generateSelectors } from "../shared/selectors.ts";
 
 const CSS = `

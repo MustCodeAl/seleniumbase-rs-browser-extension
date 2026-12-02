@@ -1,13 +1,13 @@
 // Routes messages (see shared/protocol.ts) to handlers that features register.
 //
-//     import { registerHandler } from "../background/router.ts";
+//     import { registerHandler } from "./router.ts";
 //     registerHandler("bridge/connect", async (message, sender) => ({ connected: true }), "ui");
 //
 // A handler returns an object (merged into `{ ok: true, ... }`) or throws (the
 // reply becomes `{ ok: false, error }`). A message from the wrong kind of sender
 // is refused, so a content script cannot ask for what only the panel may.
 
-import { ext } from "../shared/api.ts";
+import { ext } from "../shared/browser/api.ts";
 import { errorText } from "../shared/guards.ts";
 import { type Message, isMessage, message } from "../shared/protocol.ts";
 

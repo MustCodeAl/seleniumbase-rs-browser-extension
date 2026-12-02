@@ -3,8 +3,8 @@
 // `?tabId=N` makes it about one particular tab instead of the active one, which
 // is how a test drives it from an ordinary tab.
 
-import { ext } from "../shared/api.ts";
-import { byId, h } from "../shared/dom.ts";
+import { ext } from "../shared/browser/api.ts";
+import { byId, h } from "../shared/browser/dom.ts";
 import { MSG, type Message, type Replies, isMessage, message } from "../shared/protocol.ts";
 import { isRecord } from "../shared/guards.ts";
 import { type ViewContext, views } from "./registry.ts";

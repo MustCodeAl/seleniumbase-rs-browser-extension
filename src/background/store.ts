@@ -4,7 +4,7 @@
 // cleared when the browser closes (it falls back to `local` where the browser
 // has no session area). Nothing is ever sent anywhere.
 
-import { ext } from "../shared/api.ts";
+import { ext } from "../shared/browser/api.ts";
 import { errorText } from "../shared/guards.ts";
 
 /** An extension storage area: `local` or `session`. */

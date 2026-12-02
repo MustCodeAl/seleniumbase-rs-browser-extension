@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pruneAndCountTokens, cleanMarkdown, estimateTokens } from "../src/shared/pagearena.ts";
+import { pruneAndCountTokens, cleanMarkdown, estimateTokens } from "../src/shared/browser/pagearena.ts";
 import { dom } from "./dom.ts";
 
 describe("PageArena DOM Pruner & Token Counter", () => {

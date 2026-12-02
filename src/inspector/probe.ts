@@ -15,7 +15,7 @@ import type {
   ProbeNavigator,
   ProbeUserAgentData,
   ProbeWebGl,
-} from "../shared/fingerprint.ts";
+} from "../shared/fingerprint/fingerprint.ts";
 
 /** Members of `navigator` that only some browsers have, and lib.dom does not declare. */
 interface NavigatorExtras {

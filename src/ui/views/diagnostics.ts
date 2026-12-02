@@ -1,13 +1,13 @@
 // The Diagnostics view: Anti-Bot & Fingerprint Leak Inspector, and one-click
 // "Export Browser Profile / Fingerprint as Rust ContextOptions".
 
-import { h } from "../../shared/dom.ts";
+import { h } from "../../shared/browser/dom.ts";
 import { downloadFile } from "../../shared/download.ts";
 import { errorText } from "../../shared/guards.ts";
 import { MSG, type Replies } from "../../shared/protocol.ts";
 import { copyButton } from "../../shared/pickview.ts";
-import { evaluateAntiBot, type AntiBotSummary } from "../../shared/diagnostics.ts";
-import { generateRustContextOptions, generateRustAntibotDetectorCode } from "../../shared/rust-context.ts";
+import { evaluateAntiBot, type AntiBotSummary } from "../../shared/fingerprint/diagnostics.ts";
+import { generateRustContextOptions, generateRustAntibotDetectorCode } from "../../shared/fingerprint/rust-context.ts";
 import { registerView } from "../registry.ts";
 
 const STATUS_CLASS: Record<string, string> = {

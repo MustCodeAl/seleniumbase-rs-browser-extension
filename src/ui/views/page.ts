@@ -3,10 +3,10 @@
 // file, and compared with a file the person picks. Everything happens in the panel:
 // the file is read here and nothing is sent anywhere.
 
-import { h } from "../../shared/dom.ts";
+import { h } from "../../shared/browser/dom.ts";
 import { downloadFile } from "../../shared/download.ts";
-import { type PageProbe, fingerprintFile, fingerprintFilename, fingerprintText } from "../../shared/fingerprint.ts";
-import { type Reading, type Verdict, compareFingerprints, readFingerprint, readFingerprintFile } from "../../shared/fingerprint-file.ts";
+import { type PageProbe, fingerprintFile, fingerprintFilename, fingerprintText } from "../../shared/fingerprint/fingerprint.ts";
+import { type Reading, type Verdict, compareFingerprints, readFingerprint, readFingerprintFile } from "../../shared/fingerprint/fingerprint-file.ts";
 import { errorText } from "../../shared/guards.ts";
 import { MSG, type Replies } from "../../shared/protocol.ts";
 import { copyButton } from "../../shared/pickview.ts";

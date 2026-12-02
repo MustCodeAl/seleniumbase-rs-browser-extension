@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { isElement } from "../src/shared/dom.ts";
+import { isElement } from "../src/shared/browser/dom.ts";
 import { downloadFile } from "../src/shared/download.ts";
 import { type InstalledDom, installDom } from "./dom.ts";
 

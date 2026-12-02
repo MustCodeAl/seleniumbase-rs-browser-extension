@@ -15,7 +15,7 @@
 // same files in tests/golden/fingerprints).
 
 import type { ClientHints, ProbeBrand, ScreenSize } from "./fingerprint.ts";
-import { errorText, isRecord } from "./guards.ts";
+import { errorText, isRecord } from "../guards.ts";
 
 // ---------------------------------------------------------------- the results
 

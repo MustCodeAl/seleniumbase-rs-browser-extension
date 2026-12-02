@@ -1,14 +1,14 @@
 // The Stream view: Real-time BiDi / CDP Event Streamer.
 // Streams network requests and console errors in a compact side panel.
 
-import { h } from "../../shared/dom.ts";
+import { h } from "../../shared/browser/dom.ts";
 import { downloadFile } from "../../shared/download.ts";
 import { errorText } from "../../shared/guards.ts";
 import { MSG, isMessage, type Message } from "../../shared/protocol.ts";
 import type { StreamEvent } from "../../shared/streamer.ts";
 import { copyButton } from "../../shared/pickview.ts";
 import { registerView } from "../registry.ts";
-import { ext } from "../../shared/api.ts";
+import { ext } from "../../shared/browser/api.ts";
 
 registerView({
   id: "stream",

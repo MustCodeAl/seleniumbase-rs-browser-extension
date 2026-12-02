@@ -12,8 +12,8 @@ import {
   shouldRecordNavigation,
   step,
   targetOf,
-} from "../src/shared/steps.ts";
-import { must } from "./support.ts";
+} from "../../src/shared/steps.ts";
+import { must } from "../support.ts";
 
 const click = (selector: string) => step("click", { target: targetOf(selector) });
 const change = (selector: string, value: string) => step("change", { target: targetOf(selector), value });

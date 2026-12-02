@@ -1,7 +1,7 @@
 // The panel's views (the tabs). A feature adds one without touching the panel:
 // give its feature.json `"panelViews": "view.ts"` and, in that module,
 //
-//     import { registerView } from "../ui/registry.ts";
+//     import { registerView } from "./registry.ts";
 //     registerView({
 //       id: "bridge",
 //       title: "Bridge",
