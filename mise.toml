@@ -9,13 +9,9 @@
 [tools]
 bun = "latest"
 node = "lts"
-# The e2e crate depends on seleniumbase-rs by git tag (v0.8.6), which needs its rust-version.
-rust = { version = "1.99", components = "clippy,rustfmt" }
-
-[env]
-# Settings every cargo build here uses, so build artifacts are shared.
-CARGO_INCREMENTAL = "0"
-CARGO_PROFILE_DEV_DEBUG = "0"
+# The e2e crate depends on seleniumbase-rs and seleniumbase-rs-stealth (tag v0.15.0).
+# Plain tool versions (no `[env]`, no `components` table) so mise needs no trust prompt.
+rust = "1.100"
 
 [tasks.build]
 description = "Build dist/chrome and dist/firefox, and a zip of each"
@@ -33,11 +29,16 @@ run = "bun run typecheck"
 description = "tsc, the source and manifest rules, and web-ext lint on the firefox dist"
 run = "bun run lint"
 
+[tasks.fmt]
+description = "Formatting check on the e2e crate"
+dir = "e2e"
+run = "cargo fmt --all -- --check"
+
 [tasks.e2e]
 description = "Load the extension into headless Chrome from Rust and record, export, run"
 depends = ["build"]
 dir = "e2e"
-env = { CARGO_BUILD_JOBS = "1" }
+env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
 run = [
   "cd .. && bun run scripts/build.ts --e2e",
   "cargo test --test e2e -- --ignored --test-threads=1",
@@ -46,8 +47,16 @@ run = [
 [tasks."e2e:lint"]
 description = "cargo fmt and clippy on the e2e crate"
 dir = "e2e"
-env = { CARGO_BUILD_JOBS = "1" }
+env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
 run = [
   "cargo fmt --all -- --check",
   "cargo clippy --all-targets -- -D warnings",
+]
+
+[tasks.gate]
+description = "Unit tests, lint (typecheck, manifest rules, web-ext), and e2e lint"
+run = [
+  { task = "test" },
+  { task = "lint" },
+  { task = "e2e:lint" },
 ]

@@ -11,3 +11,6 @@ e2e/target/
 .env
 .env.*
 web-ext-artifacts/
+/.mise/
+/.cargo/
+/.cargo-audit/

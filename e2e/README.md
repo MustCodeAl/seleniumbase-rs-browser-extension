@@ -1,6 +1,6 @@
 # End-to-end tests
 
-A Rust crate (`sbrs-companion-e2e`, built against seleniumbase-rs `v0.8.6`, in `Cargo.toml` and in the scratch crate
+A Rust crate (`sbrs-companion-e2e`, built against seleniumbase-rs and seleniumbase-rs-stealth `v0.15.0`, in `Cargo.toml` and in the scratch crate
 of `src/scratch.rs`) that loads the built extension into a real Chrome (and Edge) through seleniumbase-rs's pure CDP
 engine, and a shell check that loads it into a real Firefox in Docker.
 

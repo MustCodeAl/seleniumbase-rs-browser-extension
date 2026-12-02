@@ -60,19 +60,19 @@ pub async fn launch(
 ///
 /// # Errors
 ///
-/// What the browser answered, if it refused.
-pub async fn load_extension(browser: &Browser, dir: &Path) -> Result<String, String> {
+/// [`HarnessError::Browser`] when the command fails, or
+/// [`HarnessError::Protocol`] when the browser answers without an id.
+pub async fn load_extension(browser: &Browser, dir: &Path) -> Result<String, HarnessError> {
     let reply = browser
         .execute(
             "Extensions.loadUnpacked",
             json!({ "path": dir.to_string_lossy() }),
         )
-        .await
-        .map_err(|error| error.to_string())?;
+        .await?;
     reply["id"]
         .as_str()
         .map(str::to_owned)
-        .ok_or_else(|| format!("Extensions.loadUnpacked answered {reply}"))
+        .ok_or_else(|| HarnessError::protocol(format!("Extensions.loadUnpacked answered {reply}")))
 }
 
 /// Polls `check` until it returns `Some`, or panics after `timeout`.
@@ -102,6 +102,8 @@ pub enum HarnessError {
     Browser(seleniumbase_rs::SeleniumBaseError),
     /// A file or a folder could not be written.
     Io(std::io::Error),
+    /// A value could not be serialized as JSON.
+    Json(serde_json::Error),
     /// The page answered something this harness cannot use.
     Protocol(String),
 }
@@ -111,6 +113,7 @@ impl std::fmt::Display for HarnessError {
         match self {
             Self::Browser(error) => write!(formatter, "{error}"),
             Self::Io(error) => write!(formatter, "{error}"),
+            Self::Json(error) => write!(formatter, "{error}"),
             Self::Protocol(message) => write!(formatter, "{message}"),
         }
     }
@@ -121,6 +124,7 @@ impl std::error::Error for HarnessError {
         match self {
             Self::Browser(error) => Some(error),
             Self::Io(error) => Some(error),
+            Self::Json(error) => Some(error),
             Self::Protocol(_) => None,
         }
     }
@@ -135,6 +139,12 @@ impl From<seleniumbase_rs::SeleniumBaseError> for HarnessError {
 impl From<std::io::Error> for HarnessError {
     fn from(error: std::io::Error) -> Self {
         Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for HarnessError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
     }
 }
 
@@ -233,9 +243,7 @@ impl Ext {
     ///
     /// [`HarnessError`] when the tabs cannot be listed, the prefix is not JSON, or none match.
     pub async fn tab_id_for(&self, prefix: &str) -> Result<i64, HarnessError> {
-        let quoted = serde_json::to_string(prefix).map_err(|error| {
-            HarnessError::protocol(format!("the tab prefix is not JSON: {error}"))
-        })?;
+        let quoted = serde_json::to_string(prefix)?;
         let script = format!(
             "chrome.tabs.query({{}}).then(tabs => {{ const t = tabs.find(t => (t.url || '').startsWith({quoted})); return t ? t.id : null; }})"
         );
@@ -256,9 +264,9 @@ impl Ext {
             return Ok(());
         };
         let dir = PathBuf::from(dir);
-        std::fs::create_dir_all(&dir)?;
+        tokio::fs::create_dir_all(&dir).await?;
         let png = self.page.screenshot().await?;
-        std::fs::write(dir.join(format!("{name}.png")), png)?;
+        tokio::fs::write(dir.join(format!("{name}.png")), png).await?;
         Ok(())
     }
 

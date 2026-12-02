@@ -108,7 +108,9 @@ fn respond(stream: &mut std::net::TcpStream, status: &str, content_type: &str, b
         "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
-    let _ = stream.write_all(response.as_bytes());
+    if let Err(error) = stream.write_all(response.as_bytes()) {
+        eprintln!("companion fixture server failed to write {status}: {error}");
+    }
 }
 
 impl Server {
@@ -124,7 +126,13 @@ impl Server {
         let shared = Arc::clone(&log);
         thread::spawn(move || {
             for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { continue };
+                let mut stream = match stream {
+                    Ok(stream) => stream,
+                    Err(error) => {
+                        eprintln!("companion fixture server accept failed: {error}");
+                        continue;
+                    }
+                };
                 let log = Arc::clone(&shared);
                 // One thread per connection: Chrome opens speculative connections
                 // that never send a request.
