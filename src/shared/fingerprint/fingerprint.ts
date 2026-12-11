@@ -12,8 +12,6 @@
 // an unknown field and the old flat shape (`screen_width`, `flags`), so nothing else
 // is written. src/shared/fingerprint-file.ts reads such a file back.
 
-// ---------------------------------------------------------------- what a page gives
-
 // `probePage` (inspector/probe.ts) reads these in the page. A value the page could
 // not give is null; the fields are optional so that a report from another
 // browser, or a test, may leave some out.
@@ -135,8 +133,6 @@ export interface PageProbe {
   /** Whether `navigator.userAgentData` exists at all (`userAgentData` is also null when reading it failed). */
   userAgentDataPresent?: boolean | null;
 }
-
-// ---------------------------------------------------------------- what Rust reads
 
 export interface ClientHints {
   brands: ProbeBrand[];

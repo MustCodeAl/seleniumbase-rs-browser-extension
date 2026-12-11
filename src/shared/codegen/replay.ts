@@ -149,8 +149,6 @@ export function toReplay(steps: Step[], options: ReplayOptions = {}): ReplayReco
   return { title: options.title ?? "Recording", steps: out };
 }
 
-// ---------------------------------------------------------------- reading a recording
-
 function ariaToXPath(text: string): string {
   const match = /^([\s\S]*?)(?:\[role="([^"]+)"\])?$/.exec(text);
   const name = match?.[1] ?? text;

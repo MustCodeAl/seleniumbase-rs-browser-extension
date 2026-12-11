@@ -59,7 +59,6 @@ export function generateRustContextOptions(probe: PageProbe, options: { fnName?:
     lines.push(`        .device_memory(${memory})`);
   }
 
-  // WebGL vendor/renderer spoof if available
   const unmaskedRenderer = gl?.unmaskedRenderer ?? gl?.renderer;
   const unmaskedVendor = gl?.unmaskedVendor ?? gl?.vendor;
   if (unmaskedRenderer || unmaskedVendor) {

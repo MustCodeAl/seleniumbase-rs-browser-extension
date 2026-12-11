@@ -229,7 +229,6 @@ export async function probePage(): Promise<ProbeReport> {
   if (globals.length > 0) markers.push("automation_globals");
   const strong = ["ua_headless", "webdriver_true", "zero_outer_size", "notification_permission_mismatch", "automation_globals"];
 
-  // Anti-Bot & Fingerprint Diagnostics
   const cdpWindow = safe(() => Object.getOwnPropertyNames(window).filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k) || /^__(webdriver|selenium|driver)/i.test(k)), []) || [];
   const cdpDoc = safe(() => (typeof document !== "undefined" ? Object.getOwnPropertyNames(document).filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k)) : []), []) || [];
   const cdpRuntime = safe(() => {

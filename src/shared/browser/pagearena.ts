@@ -54,7 +54,6 @@ function nodeToMarkdown(node: Node): string {
     return "";
   }
 
-  // Check hidden elements
   if (el.hasAttribute("hidden") || el.getAttribute("aria-hidden") === "true") {
     return "";
   }
