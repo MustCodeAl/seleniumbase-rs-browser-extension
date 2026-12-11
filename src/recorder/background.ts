@@ -194,8 +194,6 @@ registerHandler(MSG.RECORDER_EXPORT, ({ format, name, entry }) =>
   }),
 );
 
-// From the content script ----------------------------------------------------
-
 /** The recording, if `sender` is the top frame of the tab being recorded. */
 function recordedTab(state: State, sender: chrome.runtime.MessageSender): Active | null {
   const { active } = state;
@@ -251,8 +249,6 @@ registerHandler(
     }),
   "content",
 );
-
-// Following the recorded tab ------------------------------------------------
 
 ext.tabs.onUpdated.addListener((tabId, info) => {
   if (info.status !== "loading" && info.status !== "complete") return;

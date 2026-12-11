@@ -75,8 +75,8 @@ seleniumbase-rs = { git = "https://github.com/MustCodeAl/seleniumbase-rs", tag =
         let target =
             std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| SEPARATE_TARGET.to_owned());
         let mut command = Command::new("cargo");
-        // `--offline` goes right after the subcommand, before any `--` that
-        // separates the test harness's own arguments.
+        // Place `--offline` right after the subcommand because Cargo treats
+        // arguments after `--` as test-harness flags.
         command
             .args(args.iter().take(1))
             .arg("--offline")

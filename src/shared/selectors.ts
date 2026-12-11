@@ -151,8 +151,6 @@ function testIdOf(el: Element): { attr: string; value: string } | null {
   return null;
 }
 
-// ---------------------------------------------------------------- roles and names
-
 const INPUT_ROLES: Record<string, string> = {
   button: "button",
   submit: "button",
@@ -304,8 +302,6 @@ export function accessibleName(el: Element): AccessibleName {
   return { name: "", source: "" };
 }
 
-// ---------------------------------------------------------------- counting
-
 function countCss(doc: Document, selector: string): number {
   try {
     return doc.querySelectorAll(selector).length;
@@ -338,8 +334,6 @@ function tagTest(el: Element): string {
   if (ns && ns !== "http://www.w3.org/1999/xhtml") return `*[local-name()=${xpathLiteral(el.localName)}]`;
   return el.localName;
 }
-
-// ---------------------------------------------------------------- CSS
 
 const LEAF_ATTRIBUTES = ["type", "placeholder", "title", "alt", "role", "for", "action", "href"];
 
@@ -427,8 +421,6 @@ function shortCss(el: Element, doc: Document): string | null {
   return null;
 }
 
-// ---------------------------------------------------------------- XPath
-
 function anchorXPath(el: Element, doc: Document): string | null {
   const tid = testIdOf(el);
   if (tid) {
@@ -459,8 +451,6 @@ export function pathXPath(el: Element, doc: Document = el.ownerDocument): string
   }
   return `/${parts.join("/")}`;
 }
-
-// ---------------------------------------------------------------- the generator
 
 /** Every selector for `el`, best first, each with its match count. */
 export function generateSelectors(el: Element, options: { document?: Document } = {}): GeneratedSelectors {

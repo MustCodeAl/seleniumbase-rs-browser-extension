@@ -60,8 +60,6 @@ function create(): NonNullable<Window["__sbrsRecorder"]> {
     }
   }
 
-  // ---- targets
-
   /** The element an event node stands for: its parent if it is text, and the host of any shadow root around it. */
   function retarget(node: unknown): Element | null {
     const start = isElement(node) ? node : parentOf(node);
@@ -120,8 +118,6 @@ function create(): NonNullable<Window["__sbrsRecorder"]> {
     void send(MSG.RECORDER_STEP, { step: { ...raw, url: location.href } });
   }
 
-  // ---- typing
-
   function flushTyping(): void {
     if (!pending) return;
     const { el, timer } = pending;
@@ -147,8 +143,6 @@ function create(): NonNullable<Window["__sbrsRecorder"]> {
     if (pending) clearTimeout(pending.timer);
     pending = { el, timer: setTimeout(flushTyping, TYPING_PAUSE_MS) };
   }
-
-  // ---- event handlers
 
   /** Whether `el` is a control that belongs to a form. */
   function inForm(el: Element): boolean {

@@ -108,7 +108,6 @@ export function detectProtections(page: {
   const scriptsLower = page.scripts.map((s) => s.toLowerCase());
   const iframesLower = page.iframes.map((f) => f.toLowerCase());
 
-  // 1. Cloudflare (Turnstile, Challenge, Waiting Room, WAF)
   const cfSignals: string[] = [];
   let cfBlocked = false;
   let cfCategory: ProtectionCategory = "Bot Management";
@@ -148,7 +147,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 2. DataDome
   const ddSignals: string[] = [];
   let ddBlocked = false;
   if (cookiesLower.includes("datadome=")) ddSignals.push("cookie: datadome");
@@ -171,7 +169,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 3. Akamai Bot Manager
   const akamaiSignals: string[] = [];
   if (cookiesLower.includes("_abck=")) akamaiSignals.push("cookie: _abck sensor");
   if (cookiesLower.includes("bm_sz=")) akamaiSignals.push("cookie: bm_sz telemetry");
@@ -190,7 +187,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 4. Kasada
   const kasadaSignals: string[] = [];
   if (htmlLower.includes("149e9513") || scriptsLower.some((s) => s.includes("ips.js") || s.includes("149e9513") || s.includes("kpsdk"))) {
     kasadaSignals.push("script: Kasada ips.js / 149e9513 signature hash");
@@ -210,7 +206,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 5. PerimeterX / HUMAN Security
   const pxSignals: string[] = [];
   let pxBlocked = false;
   if (cookiesLower.includes("_px3=") || cookiesLower.includes("_px2=") || cookiesLower.includes("_px=")) {
@@ -235,7 +230,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 6. Imperva / Incapsula
   const impervaSignals: string[] = [];
   if (cookiesLower.includes("visid_incap") || cookiesLower.includes("incap_ses")) {
     impervaSignals.push("cookie: Incapsula session token");
@@ -255,7 +249,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 7. AWS WAF
   const awsSignals: string[] = [];
   if (cookiesLower.includes("aws-waf-token")) awsSignals.push("cookie: aws-waf-token");
   if (scriptsLower.some((s) => s.includes("token.awswaf.com"))) awsSignals.push("script: AWS WAF token script");
@@ -271,7 +264,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 8. FingerprintJS
   const fpjsSignals: string[] = [];
   if (scriptsLower.some((s) => s.includes("openfpcdn.io") || s.includes("api.fpjs.io") || s.includes("fingerprintjs"))) {
     fpjsSignals.push("script: FingerprintJS library");
@@ -288,7 +280,6 @@ export function detectProtections(page: {
     });
   }
 
-  // 9. reCAPTCHA & hCaptcha
   if (scriptsLower.some((s) => s.includes("google.com/recaptcha") || s.includes("recaptcha/api.js")) || htmlLower.includes("g-recaptcha")) {
     results.push({
       provider: "ReCaptcha",
@@ -322,7 +313,6 @@ export function detectProtections(page: {
 export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
   const items: DiagnosticItem[] = [];
 
-  // 1. navigator.webdriver
   if (data.webdriver.flag === true) {
     items.push({
       id: "navigator_webdriver",
@@ -354,7 +344,6 @@ export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
     });
   }
 
-  // 2. CDP Automation Flags (window.cdc_*, document.$cdc_*)
   const allCdp = [...data.cdpFlags.windowFlags, ...data.cdpFlags.documentFlags, ...data.cdpFlags.runtimeArtifacts];
   if (allCdp.length > 0) {
     items.push({
@@ -377,7 +366,6 @@ export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
     });
   }
 
-  // 3. WebGL Spoofing & Software Renderer
   if (data.webgl.isSoftware) {
     const ren = data.webgl.unmaskedRenderer || data.webgl.renderer || "Unknown";
     items.push({
@@ -412,7 +400,6 @@ export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
     });
   }
 
-  // 4. Canvas Noise & Determinism
   if (data.canvas.noiseDetected) {
     items.push({
       id: "canvas_noise",
@@ -444,10 +431,8 @@ export function evaluateAntiBot(data: AntiBotProbeData): AntiBotSummary {
     });
   }
 
-  // 5. Multi-Vendor Anti-Bot Protection Evaluation (matching `antibot-detector`)
   const protections = data.pageSignals ? detectProtections(data.pageSignals) : [];
 
-  // Fallback to turnstile probe if pageSignals was not provided
   if (protections.length === 0 && data.turnstile.detected) {
     const parts: string[] = [];
     if (data.turnstile.iframes > 0) parts.push(`${data.turnstile.iframes} challenge iframe(s)`);

@@ -17,8 +17,6 @@
 import type { ClientHints, ProbeBrand, ScreenSize } from "./fingerprint.ts";
 import { errorText, isRecord } from "../guards.ts";
 
-// ---------------------------------------------------------------- the results
-
 /** How a setting of the file stands against the page. */
 export type Verdict = "match" | "differs" | "not observable";
 
@@ -62,8 +60,6 @@ export interface Comparison {
 
 /** The largest file the Page tab reads: a fingerprint is a few kilobytes. */
 export const MAX_FILE_BYTES = 1_000_000;
-
-// ---------------------------------------------------------------- readers
 
 type Read<T> = { ok: true; value: T } | { ok: false; why: string };
 type Reader<T> = (value: unknown) => Read<T>;
@@ -349,8 +345,6 @@ const mapOfText: Reader<Record<string, unknown>> = (v) => {
   return rec;
 };
 
-// ---------------------------------------------------------------- what is compared, and how
-
 /** How two values of one setting compare; `same` is false for a difference, and `note` says where. */
 interface Outcome {
   same: boolean;
@@ -563,8 +557,6 @@ const OFF_SETTINGS = ENTRIES.filter((e) => e.off).map((e) => e.key);
 /** How many problems are listed before the rest are counted. */
 const MAX_PROBLEMS = 8;
 
-// ---------------------------------------------------------------- reading
-
 function readClaim(e: Entry, raw: unknown): Read<Claim | null> {
   if (raw === null || raw === undefined) return e.strict ? fail("null is refused") : ok(null);
   if (!e.plain && typeof raw === "string") {
@@ -666,8 +658,6 @@ export async function readFingerprintFile(file: Blob): Promise<Reading> {
   }
   return readFingerprintText(content);
 }
-
-// ---------------------------------------------------------------- comparing
 
 function claimText(e: Entry, claim: Claim | undefined): string {
   if (claim === undefined) return "n/a";

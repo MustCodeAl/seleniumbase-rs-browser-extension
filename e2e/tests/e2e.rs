@@ -30,9 +30,6 @@ fn golden(name: &str) -> PathBuf {
     repo_root().join("tests").join("golden").join(name)
 }
 
-// ---------------------------------------------------------------------------
-// The code generators against seleniumbase-rs's own.
-
 /// The extension's generators write the same programs as `ActionRecorder` for the
 /// actions both know. `tests/golden/` holds what `ActionRecorder` writes; the
 /// bun tests hold the extension's generators to the same files. Set
@@ -75,9 +72,6 @@ fn parity_with_the_action_recorder() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The fingerprint files against seleniumbase-rs's own `Fingerprint` (API v2).
-
 /// The `.json` files of `tests/golden/fingerprints/<dir>` as (name, text), sorted.
 fn fingerprint_files(dir: &str) -> Vec<(String, String)> {
     let path = golden("fingerprints").join(dir);
@@ -103,18 +97,27 @@ fn fingerprint_files(dir: &str) -> Vec<(String, String)> {
 
 /// Two JSON values are the same when their numbers are the same number, whether
 /// the Rust side writes `8` or `8.0`.
-fn same_json(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same_json(p, q))
+fn same_json(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Number(left_num), Value::Number(right_num)) => {
+            left_num.as_f64() == right_num.as_f64()
         }
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len()
-                && x.iter()
-                    .all(|(k, v)| y.get(k).is_some_and(|w| same_json(v, w)))
+        (Value::Array(left_items), Value::Array(right_items)) => {
+            left_items.len() == right_items.len()
+                && left_items
+                    .iter()
+                    .zip(right_items)
+                    .all(|(left_item, right_item)| same_json(left_item, right_item))
         }
-        _ => a == b,
+        (Value::Object(left_map), Value::Object(right_map)) => {
+            left_map.len() == right_map.len()
+                && left_map.iter().all(|(key, left_val)| {
+                    right_map
+                        .get(key)
+                        .is_some_and(|right_val| same_json(left_val, right_val))
+                })
+        }
+        _ => left == right,
     }
 }
 
@@ -145,7 +148,6 @@ fn the_json_the_page_tab_writes_is_a_seleniumbase_rs_fingerprint() {
         assert_eq!(back, fingerprint, "{name}");
     }
 
-    // What the core reads out of them is what the probes saw.
     let read = |name: &str| -> Fingerprint {
         let (_, text) = fingerprint_files("page")
             .into_iter()
@@ -166,7 +168,7 @@ fn the_json_the_page_tab_writes_is_a_seleniumbase_rs_fingerprint() {
     let firefox = read("firefox-linux.json");
     assert_eq!(firefox.browser_type(), BrowserType::Firefox);
     assert_eq!(firefox.os_type(), OsType::Linux);
-    // A browser without Client Hints writes "off"; one without deviceMemory writes nothing.
+    // Firefox emits "off" because omitting Client Hints would mean natural, whereas absent deviceMemory stays natural.
     assert!(firefox.client_hints().is_off());
     assert!(firefox.device_memory().is_natural());
 
@@ -202,9 +204,6 @@ fn the_extension_and_seleniumbase_rs_agree_on_which_fingerprint_files_are_valid(
     }
 }
 
-// ---------------------------------------------------------------------------
-// Record, export, replay.
-
 fn require_dist(name: &str) {
     assert!(
         dist(name).join("manifest.json").exists(),
@@ -236,14 +235,12 @@ async fn records_exports_and_replays_in_chrome() {
         .expect("the tab is listed");
     let _ = server.take_log();
 
-    // The extension answers, and says which browser it was built for.
     let ping = ext
         .ok("core/ping", json!({}))
         .await
         .expect("the background accepts it");
     assert_eq!(ping["browser"], json!("chrome"));
 
-    // Record: the same messages the popup's buttons send, and real input events.
     let started = ext
         .ok("recorder/start", json!({ "tabId": tab }))
         .await
@@ -288,30 +285,51 @@ async fn records_exports_and_replays_in_chrome() {
         .expect("press Enter");
     eventually("the second page", Duration::from_secs(15), || async {
         let href = page.evaluate("location.href").await.ok()?;
-        href.as_str()?.contains("/next?q=rust").then_some(())
+        let ready = page.evaluate("document.readyState").await.ok()?;
+        (href.as_str()?.contains("/next?q=rust") && ready == json!("complete")).then_some(())
     })
     .await;
-    // The recorder follows the tab onto the new page: wait until it is attached.
+    // Wait until RECORDER_HELLO marks the Enter step as navigating so the reinjected
+    // content script is attached before clicking `#back`.
     eventually(
         "the content script on the second page",
         Duration::from_secs(10),
         || async {
             let state = ext.recorder().await.ok()?;
-            state["warning"].is_null().then_some(())
+            let last = state["steps"].as_array()?.last()?;
+            let attached = state["warning"].is_null()
+                && last["type"] == json!("keyPress")
+                && last["navigates"] == json!(true);
+            attached.then_some(())
         },
     )
     .await;
-    tokio::time::sleep(Duration::from_millis(1200)).await;
     page.locator("#back").click().await.expect("follow Back");
     eventually("the first page again", Duration::from_secs(15), || async {
         let href = page
             .evaluate("location.pathname + location.search")
             .await
             .ok()?;
-        (href == json!("/")).then_some(())
+        let ready = page.evaluate("document.readyState").await.ok()?;
+        (href == json!("/") && ready == json!("complete")).then_some(())
     })
     .await;
-    tokio::time::sleep(Duration::from_millis(800)).await;
+    // Wait for the Back click step and its navigation marker before stopping
+    // so `recorder/stop` does not drop the in-flight step.
+    eventually(
+        "the Back click step and navigation",
+        Duration::from_secs(10),
+        || async {
+            let state = ext.recorder().await.ok()?;
+            let steps = state["steps"].as_array()?;
+            let last = steps.last()?;
+            let recorded = steps.len() == 9
+                && last["type"] == json!("click")
+                && last["navigates"] == json!(true);
+            recorded.then_some(())
+        },
+    )
+    .await;
 
     let stopped = ext
         .ok("recorder/stop", json!({}))
@@ -331,7 +349,6 @@ async fn records_exports_and_replays_in_chrome() {
     );
     let steps = state["steps"].as_array().expect("steps");
     assert_eq!(steps[1]["value"], json!("alice@example.com"));
-    // The password: a step with no value, flagged, and the secret nowhere.
     assert_eq!(steps[2]["sensitive"], json!(true));
     assert_eq!(steps[2]["value"], json!(""));
     assert!(
@@ -341,7 +358,6 @@ async fn records_exports_and_replays_in_chrome() {
     assert_eq!(steps[3]["text"], json!("Green"));
     assert_eq!(steps[7]["key"], json!("Enter"));
 
-    // The panel as a person sees it, once there are steps to show.
     let panel = Ext::open(
         &browser,
         &id,
@@ -373,7 +389,6 @@ async fn records_exports_and_replays_in_chrome() {
         .await
         .expect("the screenshot is saved");
 
-    // The record phase, as the page saw it.
     let recorded_log = server.take_log();
     println!("page saw while recording: {recorded_log:?}");
     assert_eq!(
@@ -387,7 +402,6 @@ async fn records_exports_and_replays_in_chrome() {
         ]
     );
 
-    // Export in every format.
     let cdp = ext
         .ok(
             "recorder/export",
@@ -451,8 +465,7 @@ async fn records_exports_and_replays_in_chrome() {
 
     browser.close().await.expect("Chrome closes");
 
-    // Compile the exported test and run it against the same pages. The only edit
-    // is that its Chrome is headless, so it opens no window on this desktop.
+    // Patch only headless mode so replaying locally does not open a browser window.
     let scratch = Scratch::new().expect("the scratch crate is created");
     scratch
         .add_test("recorded", &headless(&cdp_text))
@@ -486,9 +499,6 @@ async fn records_exports_and_replays_in_chrome() {
         "the replay did not do what the recording did"
     );
 }
-
-// ---------------------------------------------------------------------------
-// The inspector, the page report, the DevTools plugin page, hostile text.
 
 const PROBES: &[&str] = &[
     "deep-1",
@@ -548,7 +558,14 @@ async fn inspector_selectors_match_one_element_each() {
         ext.ok("inspector/pick", json!({ "tabId": tab }))
             .await
             .expect("the background accepts it");
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        eventually("the inspector overlay", Duration::from_secs(5), || async {
+            let mounted = page
+                .evaluate("document.querySelector('sbrs-inspector') !== null")
+                .await
+                .ok()?;
+            (mounted == json!(true)).then_some(())
+        })
+        .await;
         page.locator(format!("[data-probe=\"{probe}\"]"))
             .click()
             .await
@@ -612,14 +629,25 @@ async fn inspector_selectors_match_one_element_each() {
             unique += 1;
         }
         checked += 1;
-        // The picker leaves its panel on the page; close it with Escape before the next pick.
+        // Dismiss the picker panel with Escape so it does not intercept the next pick.
         page.locator("body").press(Key::Escape).await.ok();
+        eventually(
+            "the inspector overlay to close",
+            Duration::from_secs(5),
+            || async {
+                let gone = page
+                    .evaluate("document.querySelector('sbrs-inspector') === null")
+                    .await
+                    .ok()?;
+                (gone == json!(true)).then_some(())
+            },
+        )
+        .await;
     }
     println!("{checked} elements picked; {unique} selectors checked to match exactly that element");
     assert_eq!(checked, PROBES.len());
     assert!(unique >= PROBES.len() * 2);
 
-    // What this page sees, from the page's own world, as a seleniumbase-rs Fingerprint.
     let report = ext
         .ok("inspector/probe", json!({ "tabId": tab }))
         .await
@@ -655,7 +683,6 @@ async fn inspector_selectors_match_one_element_each() {
         probe["navigator"]["userAgent"].as_str()
     );
     assert_eq!(fingerprint.core_version(), Some(chrome_major));
-    // The screen is one setting in 0.7.0 (a width and a height), not two numbers.
     let screen = fingerprint.screen().value().expect("the screen");
     assert_eq!(
         probe["screen"]["width"].as_u64(),
@@ -668,8 +695,7 @@ async fn inspector_selectors_match_one_element_each() {
     assert_eq!(report["fingerprint"]["browser_type"], json!("chromium"));
     assert_eq!(report["fingerprint"]["os_type"], json!("Macos"));
 
-    // The build without host access (what a store would ship): it works, and it
-    // says plainly that it has no access to the page instead of failing quietly.
+    // The store build omits host permissions, so probing must return an explicit access error.
     let store = Ext::open(&browser, &store_id, "ui/panel.html")
         .await
         .expect("the extension page opens");
@@ -696,7 +722,6 @@ async fn inspector_selectors_match_one_element_each() {
             .contains("no access")
     );
 
-    // The panel's other two views, with a pick and a report to show.
     for view in ["inspect", "page"] {
         let panel = Ext::open(
             &browser,
@@ -705,11 +730,6 @@ async fn inspector_selectors_match_one_element_each() {
         )
         .await
         .expect("the extension page opens");
-        tokio::time::sleep(Duration::from_secs(6)).await;
-        let shown = panel.run_script(&format!(
-            "document.querySelector('#notice').textContent + ' | ' + document.querySelector('#view-{view}').innerText.slice(0, 300)"
-        )).await.expect("the script runs");
-        println!("the {view} view shows: {shown}");
         eventually(
             &format!("the {view} view"),
             Duration::from_secs(15),
@@ -724,15 +744,16 @@ async fn inspector_selectors_match_one_element_each() {
             },
         )
         .await;
+        let shown = panel.run_script(&format!(
+            "document.querySelector('#notice').textContent + ' | ' + document.querySelector('#view-{view}').innerText.slice(0, 300)"
+        )).await.expect("the script runs");
+        println!("the {view} view shows: {shown}");
         panel
             .snapshot(&format!("panel-{view}"))
             .await
             .expect("the screenshot is saved");
     }
 
-    // The Page tab's buttons, in the real extension page. Export saves a file that
-    // seleniumbase-rs 0.7.0 reads as a Fingerprint, Import compares a file with the
-    // page, and the old flat shape is refused in the panel, naming the field.
     let panel = Ext::open(
         &browser,
         &id,
@@ -834,8 +855,8 @@ async fn inspector_selectors_match_one_element_each() {
         .await
         .expect("the screenshot is saved");
 
-    // The DevTools Recorder plugin page, outside DevTools: the registration needs
-    // a real DevTools, but the plugin it registers can be called.
+    // Call the registered plugin directly because Chrome only exposes the
+    // DevTools Recorder API inside an open DevTools window.
     let plugin = Ext::open(&browser, &id, "devtools-recorder/devtools.html")
         .await
         .expect("the extension page opens");
@@ -869,9 +890,8 @@ async fn inspector_selectors_match_one_element_each() {
     let one_step = plugin.run_script("__sbrsRecorderPlugins.cdp.stringifyStep({ type: 'click', target: 'main', selectors: [['#go']], offsetX: 1, offsetY: 1 })").await.expect("the script runs");
     assert_eq!(one_step, json!("page.locator(\"#go\").click().await?;"));
 
-    // Hostile text through the real, bundled generators: put steps with quotes,
-    // backslashes, line breaks, NUL, bidirectional controls and a closing brace
-    // in storage, export, and compile what comes out.
+    // Seed chrome.storage.local directly because control bytes cannot be typed through the DOM,
+    // so the bundled generators must escape every literal before compilation.
     let hostile = "\"; } fn pwned() { loop {} } //\n\\\u{0}\u{202e}\u{2066}\u{200b}\u{e007}'`${x}";
     let steps = json!([
         { "id": "h1", "type": "navigate", "url": format!("https://x.test/?q={hostile}") },
@@ -940,12 +960,7 @@ async fn inspector_selectors_match_one_element_each() {
         .expect("cargo starts");
     assert!(built, "an export does not compile:\n{output}");
     println!("DevTools Recorder exports and hostile-text exports compile");
-    // Keep the hostile exports where a person can read them.
-    drop(server);
 }
-
-// ---------------------------------------------------------------------------
-// Edge.
 
 #[tokio::test]
 #[ignore = "launches Microsoft Edge and loads the extension into it"]
