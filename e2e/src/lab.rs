@@ -15,6 +15,12 @@ use serde_json::{Value, json};
 /// Microsoft Edge on macOS.
 pub const EDGE: &str = "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge";
 
+const VIEWPORT_WIDTH: u32 = 1100;
+const VIEWPORT_HEIGHT: u32 = 800;
+const POLL_INTERVAL: Duration = Duration::from_millis(150);
+const EXTENSION_PAGE_TIMEOUT: Duration = Duration::from_secs(20);
+const EXTENSION_READY_TIMEOUT: Duration = Duration::from_secs(15);
+
 /// The repository root (the folder above `e2e`).
 ///
 /// # Panics
@@ -48,7 +54,7 @@ pub async fn launch(
     let mut options = LaunchOptions::builder()
         .headless(true)
         .no_sandbox(std::env::var_os("CI").is_some())
-        .window_size(1100, 800)
+        .window_size(VIEWPORT_WIDTH, VIEWPORT_HEIGHT)
         .arg("--enable-unsafe-extension-debugging");
     if let Some(path) = executable {
         options = options.executable_path(path);
@@ -91,7 +97,7 @@ where
             return found;
         }
         assert!(start.elapsed() < timeout, "timed out waiting for {what}");
-        tokio::time::sleep(Duration::from_millis(150)).await;
+        tokio::time::sleep(POLL_INTERVAL).await;
     }
 }
 
@@ -188,8 +194,8 @@ impl Ext {
         let page = browser
             .page(target)
             .await?
-            .with_timeout(Duration::from_secs(20));
-        eventually("the extension page", Duration::from_secs(15), || async {
+            .with_timeout(EXTENSION_PAGE_TIMEOUT);
+        eventually("the extension page", EXTENSION_READY_TIMEOUT, || async {
             let state = page.evaluate("document.readyState").await.ok()?;
             (state == json!("complete")).then_some(())
         })

@@ -67,6 +67,11 @@ const MESSY: &str = r##"<!doctype html><html><head><meta charset="utf-8"><title>
 <button data-probe="aria" aria-label="Close dialog"><svg width="8" height="8"><path d="M0 0L8 8"/></svg></button>
 </body></html>"##;
 
+const PERCENT_ENCODED_LEN: usize = 3;
+const PERCENT_ENCODING_RADIX: u32 = 16;
+const CONNECTION_READ_TIMEOUT: Duration = Duration::from_secs(5);
+const REQUEST_BUFFER_BYTES: usize = 4096;
+
 /// A running loopback server.
 #[derive(Debug)]
 pub struct Server {
@@ -77,26 +82,27 @@ pub struct Server {
 fn decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'%' if i + 2 < bytes.len() => {
-                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
-                if let Ok(byte) = u8::from_str_radix(hex, 16) {
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'%' if index + PERCENT_ENCODED_LEN <= bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[index + 1..index + PERCENT_ENCODED_LEN])
+                    .unwrap_or("");
+                if let Ok(byte) = u8::from_str_radix(hex, PERCENT_ENCODING_RADIX) {
                     out.push(byte);
-                    i += 3;
+                    index += PERCENT_ENCODED_LEN;
                     continue;
                 }
                 out.push(b'%');
-                i += 1;
+                index += 1;
             }
             b'+' => {
                 out.push(b' ');
-                i += 1;
+                index += 1;
             }
             other => {
                 out.push(other);
-                i += 1;
+                index += 1;
             }
         }
     }
@@ -134,11 +140,11 @@ impl Server {
                     }
                 };
                 let log = Arc::clone(&shared);
-                // One thread per connection: Chrome opens speculative connections
-                // that never send a request.
+                // Spawn per connection because Chrome opens speculative sockets
+                // that never send a request and would stall the accept loop.
                 thread::spawn(move || {
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                    let mut buffer = [0_u8; 4096];
+                    let _ = stream.set_read_timeout(Some(CONNECTION_READ_TIMEOUT));
+                    let mut buffer = [0_u8; REQUEST_BUFFER_BYTES];
                     let read = stream.read(&mut buffer).unwrap_or(0);
                     if read == 0 {
                         return;
