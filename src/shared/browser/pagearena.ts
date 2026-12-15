@@ -14,6 +14,8 @@ export interface PageArenaResult {
   savingsPercent: number;
 }
 
+const encoder = new TextEncoder();
+
 const STRIP_TAGS = new Set([
   "script",
   "style",
@@ -36,7 +38,7 @@ export function estimateTokens(bytes: number): number {
 /**
  * Recursively converts a DOM node to clean Markdown.
  */
-function nodeToMarkdown(node: Node): string {
+function nodeToMarkdown(node: Node, orderedIndex?: number): string {
   if (node.nodeType === 3) {
     // Text node
     const text = node.textContent ?? "";
@@ -58,67 +60,17 @@ function nodeToMarkdown(node: Node): string {
     return "";
   }
 
-  const inner = Array.from(el.childNodes).map(nodeToMarkdown).join("").trim();
-
   switch (tag) {
-    case "h1":
-      return `\n\n# ${inner}\n\n`;
-    case "h2":
-      return `\n\n## ${inner}\n\n`;
-    case "h3":
-      return `\n\n### ${inner}\n\n`;
-    case "h4":
-      return `\n\n#### ${inner}\n\n`;
-    case "h5":
-      return `\n\n##### ${inner}\n\n`;
-    case "h6":
-      return `\n\n###### ${inner}\n\n`;
-    case "p":
-      return `\n\n${inner}\n\n`;
     case "br":
       return "\n";
     case "hr":
       return "\n\n---\n\n";
-    case "strong":
-    case "b":
-      return inner ? `**${inner}**` : "";
-    case "em":
-    case "i":
-      return inner ? `*${inner}*` : "";
-    case "code":
-      if (el.parentElement?.localName.toLowerCase() === "pre") {
-        return inner;
-      }
-      return inner ? `\`${inner}\`` : "";
     case "pre":
       return `\n\n\`\`\`\n${el.textContent?.trim() ?? ""}\n\`\`\`\n\n`;
-    case "blockquote":
-      return `\n\n> ${inner}\n\n`;
-    case "a": {
-      const href = el.getAttribute("href");
-      if (!href || href.startsWith("javascript:")) {
-        return inner;
-      }
-      return `[${inner || href}](${href})`;
-    }
     case "img": {
       const alt = el.getAttribute("alt") || "";
       const src = el.getAttribute("src") || "";
       return src ? `![${alt}](${src})` : "";
-    }
-    case "ul":
-      return `\n\n${inner}\n\n`;
-    case "ol":
-      return `\n\n${inner}\n\n`;
-    case "li": {
-      const isOrdered = el.parentElement?.localName.toLowerCase() === "ol";
-      const index = Array.from(el.parentElement?.children ?? []).indexOf(el) + 1;
-      const prefix = isOrdered ? `${index}. ` : "- ";
-      return `\n${prefix}${inner}`;
-    }
-    case "button": {
-      const btnText = inner || el.getAttribute("aria-label") || el.getAttribute("value") || "Button";
-      return ` [Button: ${btnText}] `;
     }
     case "input": {
       const type = (el.getAttribute("type") || "text").toLowerCase();
@@ -149,6 +101,76 @@ function nodeToMarkdown(node: Node): string {
     }
     case "table": {
       return formatTable(el);
+    }
+  }
+
+  let rawInner = "";
+  const isOl = tag === "ol";
+  let olIndex = 0;
+  for (let child = el.firstChild; child !== null; child = child.nextSibling) {
+    if (isOl && child.nodeType === 1) {
+      olIndex++;
+      rawInner += nodeToMarkdown(child, olIndex);
+    } else {
+      rawInner += nodeToMarkdown(child);
+    }
+  }
+  const inner = rawInner.trim();
+
+  switch (tag) {
+    case "h1":
+      return `\n\n# ${inner}\n\n`;
+    case "h2":
+      return `\n\n## ${inner}\n\n`;
+    case "h3":
+      return `\n\n### ${inner}\n\n`;
+    case "h4":
+      return `\n\n#### ${inner}\n\n`;
+    case "h5":
+      return `\n\n##### ${inner}\n\n`;
+    case "h6":
+      return `\n\n###### ${inner}\n\n`;
+    case "p":
+      return `\n\n${inner}\n\n`;
+    case "strong":
+    case "b":
+      return inner ? `**${inner}**` : "";
+    case "em":
+    case "i":
+      return inner ? `*${inner}*` : "";
+    case "code":
+      if (el.parentElement?.localName.toLowerCase() === "pre") {
+        return inner;
+      }
+      return inner ? `\`${inner}\`` : "";
+    case "blockquote":
+      return `\n\n> ${inner}\n\n`;
+    case "a": {
+      const href = el.getAttribute("href");
+      if (!href || href.startsWith("javascript:")) {
+        return inner;
+      }
+      return `[${inner || href}](${href})`;
+    }
+    case "ul":
+    case "ol":
+      return `\n\n${inner}\n\n`;
+    case "li": {
+      if (orderedIndex !== undefined) {
+        return `\n${orderedIndex}. ${inner}`;
+      }
+      if (el.parentElement?.localName.toLowerCase() === "ol") {
+        let index = 1;
+        for (let prev = el.previousElementSibling; prev !== null; prev = prev.previousElementSibling) {
+          index++;
+        }
+        return `\n${index}. ${inner}`;
+      }
+      return `\n- ${inner}`;
+    }
+    case "button": {
+      const btnText = inner || el.getAttribute("aria-label") || el.getAttribute("value") || "Button";
+      return ` [Button: ${btnText}] `;
     }
     default:
       return inner;
@@ -193,12 +215,12 @@ export function cleanMarkdown(rawMarkdown: string): string {
  */
 export function pruneAndCountTokens(el: Element): PageArenaResult {
   const rawHtml = el.outerHTML ?? "";
-  const rawBytes = new TextEncoder().encode(rawHtml).length;
+  const rawBytes = encoder.encode(rawHtml).length;
   const rawTokens = estimateTokens(rawBytes);
 
   const mdRaw = nodeToMarkdown(el);
   const markdown = cleanMarkdown(mdRaw);
-  const markdownBytes = new TextEncoder().encode(markdown).length;
+  const markdownBytes = encoder.encode(markdown).length;
   const markdownTokens = estimateTokens(markdownBytes);
 
   const savedBytes = Math.max(0, rawBytes - markdownBytes);

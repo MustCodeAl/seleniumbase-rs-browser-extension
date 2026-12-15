@@ -264,3 +264,50 @@ describe("anchors", () => {
     expect(link?.count).toBe(1);
   });
 });
+
+describe("selector generation efficiency", () => {
+  test("unique CSS candidates are queried once without duplicate verification passes", () => {
+    const { $, document } = dom(`<button id="unique-btn" data-testid="go-btn" aria-label="Go now">Go</button>`);
+    const counts = new Map<string, number>();
+    const origQsa = document.querySelectorAll.bind(document);
+    document.querySelectorAll = ((selector: string) => {
+      counts.set(selector, (counts.get(selector) ?? 0) + 1);
+      return origQsa(selector);
+    }) as typeof document.querySelectorAll;
+
+    const result = generateSelectors($("button"), { document });
+    expect(first(result)).toBe('[data-testid="go-btn"]');
+    expect(counts.get('[data-testid="go-btn"]')).toBe(1);
+    expect(counts.get("#unique-btn")).toBe(1);
+    expect(counts.get('button[aria-label="Go now"]')).toBe(1);
+  });
+
+  test("detached elements with a colliding id are not marked unique", () => {
+    const { document } = dom(`<button id="collide">In document</button>`);
+    const detached = document.createElement("button");
+    detached.id = "collide";
+    detached.textContent = "Detached";
+
+    const result = generateSelectors(detached, { document });
+    const idCand = result.candidates.find((c) => c.kind === "id");
+    expect(idCand?.count).toBe(1);
+    expect(idCand?.unique).toBe(false);
+  });
+
+  test("role-name skips countRoleName tag scan when countXPath succeeds", () => {
+    const { $, document } = dom(`<div><button>Sign in</button><button>Cancel</button></div>`);
+    let byTagCalls = 0;
+    const origByTag = document.getElementsByTagName.bind(document);
+    document.getElementsByTagName = ((tag: string) => {
+      byTagCalls++;
+      return origByTag(tag);
+    }) as typeof document.getElementsByTagName;
+    document.evaluate = ((_xpath: string) => ({ snapshotLength: 1 }) as unknown as XPathResult) as typeof document.evaluate;
+
+    const result = generateSelectors($("button"), { document });
+    const role = result.candidates.find((c) => c.kind === "role-name");
+    expect(role?.syntax).toBe("xpath");
+    expect(role?.count).toBe(1);
+    expect(byTagCalls).toBe(0);
+  });
+});

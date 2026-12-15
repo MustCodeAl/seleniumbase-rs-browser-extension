@@ -69,14 +69,20 @@ ext.runtime.onMessage.addListener((incoming: unknown) => {
 const tabs = byId("tabs");
 const main = byId("views");
 const sections = new Map<string, HTMLElement>();
+let currentView: string | null = null;
 
 function select(id: string): void {
+  const previous = currentView;
+  currentView = id;
   for (const view of views) {
     const section = sections.get(view.id);
     if (!section) continue;
     const on = view.id === id;
     byId(`tab-${view.id}`).setAttribute("aria-selected", String(on));
     section.hidden = !on;
+    if (!on && view.id === previous && typeof view.hide === "function") {
+      void view.hide(section, ctx);
+    }
     if (on && typeof view.show === "function") void view.show(section, ctx);
   }
   notify(null);
@@ -86,6 +92,16 @@ function select(id: string): void {
     // storage may be blocked; the view is simply not remembered
   }
 }
+
+window.addEventListener("pagehide", () => {
+  if (!currentView) return;
+  const view = views.find((v) => v.id === currentView);
+  const section = view ? sections.get(view.id) : undefined;
+  currentView = null;
+  if (view && section && typeof view.hide === "function") {
+    void view.hide(section, ctx);
+  }
+});
 
 views.sort((a, b) => a.order - b.order);
 for (const view of views) {

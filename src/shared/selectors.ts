@@ -302,21 +302,17 @@ export function accessibleName(el: Element): AccessibleName {
   return { name: "", source: "" };
 }
 
-function countCss(doc: Document, selector: string): number {
+function countCss(doc: Document, selector: string, el: Element): { count: number; exact: boolean } {
   try {
-    return doc.querySelectorAll(selector).length;
+    const found = doc.querySelectorAll(selector);
+    return { count: found.length, exact: found.length === 1 && found[0] === el };
   } catch {
-    return -1;
+    return { count: -1, exact: false };
   }
 }
 
 function uniqueCss(doc: Document, selector: string, el: Element): boolean {
-  try {
-    const found = doc.querySelectorAll(selector);
-    return found.length === 1 && found[0] === el;
-  } catch {
-    return false;
-  }
+  return countCss(doc, selector, el).exact;
 }
 
 function countXPath(doc: Document, xpath: string): number | null {
@@ -457,16 +453,22 @@ export function generateSelectors(el: Element, options: { document?: Document } 
   const doc = options.document ?? el.ownerDocument;
   const candidates: GeneratedCandidate[] = [];
   const seen = new Set<string>();
-  const add = (kind: string, syntax: SelectorSyntax, value: string, count: number | null, extra: { aria?: string; role?: string; name?: string } = {}) => {
+  const add = (
+    kind: string,
+    syntax: SelectorSyntax,
+    value: string,
+    count: number | null,
+    extra: { aria?: string; role?: string; name?: string; unique?: boolean } = {},
+  ) => {
     if (count === null || count < 0 || seen.has(`${syntax}:${value}`)) return;
     seen.add(`${syntax}:${value}`);
-    candidates.push({ kind, syntax, value, count, unique: count === 1, ...extra });
+    const { unique = count === 1, ...rest } = extra;
+    candidates.push({ kind, syntax, value, count, unique, ...rest });
   };
   const addCss = (kind: string, value: string) => {
-    const count = countCss(doc, value);
-    // A selector built from this element's own attribute always matches it; the
-    // count is what says whether it is the only one.
-    add(kind, "css", value, count);
+    const { count, exact } = countCss(doc, value, el);
+    // A CSS candidate only counts as unique when it finds this very element.
+    add(kind, "css", value, count, { unique: exact });
   };
 
   const tag = el.localName;
@@ -483,20 +485,20 @@ export function generateSelectors(el: Element, options: { document?: Document } 
   const accessible = accessibleName(el);
   const text = textOf(el);
   if (role && accessible.name) {
-    const roleCount = countRoleName(doc, el, role, accessible.name);
     const aria = `${accessible.name}[role="${role}"]`;
     const explicit = el.getAttribute("role");
     const xpath = roleNameXPath(el, explicit ? role : null, accessible);
     if (xpath) {
-      const count = countXPath(doc, xpath) ?? roleCount;
+      const count = countXPath(doc, xpath) ?? countRoleName(doc, el, role, accessible.name);
       add("role-name", "xpath", xpath, count, { aria, role, name: accessible.name });
     } else {
+      const roleCount = countRoleName(doc, el, role, accessible.name);
       add("role-name", "aria", aria, roleCount, { aria, role, name: accessible.name });
     }
   }
 
   const css = shortCss(el, doc);
-  if (css) addCss("css", css);
+  if (css) add("css", "css", css, 1, { unique: true });
 
   if (tag === "a" && el.hasAttribute("href") && text && text.length <= 80) {
     let count = 0;
@@ -517,12 +519,6 @@ export function generateSelectors(el: Element, options: { document?: Document } 
   add("xpath", "xpath", path, 1);
 
   candidates.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
-  // A CSS candidate only counts as unique when it finds this very element.
-  for (const candidate of candidates) {
-    if (candidate.syntax === "css" && candidate.unique && !uniqueCss(doc, candidate.value, el)) {
-      candidate.unique = false;
-    }
-  }
   const best = candidates.find((c) => c.unique && c.syntax !== "aria") ?? null;
   return {
     tag,
