@@ -9,9 +9,10 @@
 [tools]
 bun = "latest"
 node = "lts"
-# The e2e crate depends on seleniumbase-rs and seleniumbase-rs-stealth (tag v0.15.0).
+# The e2e crate depends on seleniumbase-rs and seleniumbase-rs-stealth.
 # Plain tool versions (no `[env]`, no `components` table) so mise needs no trust prompt.
 rust = "1.100"
+cargo-nextest = "0.9"
 
 [tasks.build]
 description = "Build dist/chrome and dist/firefox, and a zip of each"
@@ -34,6 +35,15 @@ description = "Formatting check on the e2e crate"
 dir = "e2e"
 run = "cargo fmt --all -- --check"
 
+[tasks.nextest]
+description = "Non-ignored nextest and doctests on the e2e crate"
+dir = "e2e"
+env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+run = [
+  "cargo nextest run",
+  "cargo test --doc",
+]
+
 [tasks.e2e]
 description = "Load the extension into headless Chrome from Rust and record, export, run"
 depends = ["build"]
@@ -41,7 +51,7 @@ dir = "e2e"
 env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
 run = [
   "cd .. && bun run scripts/build.ts --e2e",
-  "cargo test --test e2e -- --ignored --test-threads=1",
+  "cargo nextest run --test e2e --run-ignored only -j 1",
 ]
 
 [tasks."e2e:lint"]
@@ -59,4 +69,11 @@ run = [
   { task = "test" },
   { task = "lint" },
   { task = "e2e:lint" },
+]
+
+[tasks.nextest-gate]
+description = "Full companion gate plus e2e nextest check"
+run = [
+  { task = "gate" },
+  { task = "nextest" },
 ]
