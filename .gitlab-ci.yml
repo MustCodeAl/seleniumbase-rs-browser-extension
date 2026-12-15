@@ -29,6 +29,7 @@ variables:
   CARGO_HOME: $CI_PROJECT_DIR/.cargo
   MISE_VERSION: "v2026.12.0"
   MISE_INSTALL_PATH: /usr/local/bin/mise
+  MBX_VERSION: "v2.0.1"
 
 .rules_automatic:
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -69,24 +70,52 @@ extension:
     - mise run test
     - mise run lint
 
+.mbx_install:
+  - |
+    if ! command -v mbx >/dev/null; then
+      tmp=$(mktemp -d)
+      archive="mbx-x86_64-unknown-linux-musl.tar.gz"
+      release="https://github.com/jdx/mr-boxington/releases/download/${MBX_VERSION}"
+      (
+        cd "$tmp"
+        curl -fsSLO "${release}/${archive}"
+        curl -fsSLO "${release}/SHA256SUMS"
+        grep "  ${archive}\$" SHA256SUMS | sha256sum --check --strict -
+        tar -xzf "${archive}" -C /usr/local/bin
+      )
+      rm -rf "$tmp"
+    fi
+  - mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/mise"
+  - mbx --version
+  - mbx setup --global
+  - export PATH="$HOME/.local/share/mbx/bin:$PATH"
+  - mise exec -- which cargo
+
 e2e-lint:
   image: rust:${RUST_VERSION}-bookworm
   rules:
     - !reference [.rules_automatic]
   variables:
-    MISE_ENABLE_TOOLS: rust,bun
+    MISE_ENABLE_TOOLS: rust,cargo-nextest,bun
     MISE_DATA_DIR: $CI_PROJECT_DIR/.mise
     MISE_CACHE_DIR: $CI_PROJECT_DIR/.mise/cache
+    MBX_CACHE_DIR: $CI_PROJECT_DIR/.mbx
+    MBX_TARGET_VIEWS: "0"
+    MBX_SHARED_INCREMENTAL: "false"
+    MBX_EAGER_INCREMENTAL: "false"
+    MBX_GC_MAX_SIZE: "3GiB"
+    MBX_GC_INCREMENTAL_MAX_SIZE: "0B"
+    MBX_GC_STORE_RESERVE_SIZE: "4GiB"
+    MBX_GC_AUTO: "0"
+    MBX_SUMMARY: "ci"
+    MBX_SCHEDULER_TESTS: "1"
   cache:
-    - key:
-        prefix: rust-e2e-target
-        files:
-          - e2e/Cargo.lock
+    - key: "mbx-e2e-rust-${RUST_VERSION}"
       paths:
         - .cargo/registry/index/
         - .cargo/registry/cache/
         - .cargo/git/db/
-        - e2e/target/
+        - .mbx/
       when: always
     - key:
         prefix: mise-e2e-amd64
@@ -100,6 +129,9 @@ e2e-lint:
     - !reference [.mise_install]
     - mise exec -- rustup component add clippy rustfmt
     - mise exec -- rustup show active-toolchain
+    - !reference [.mbx_install]
+  after_script:
+    - '[ -x /usr/local/bin/mbx ] && mbx gc --max-size 3GiB || true'
   script:
     - mise run e2e:lint
-    - mise exec -- cargo test --manifest-path e2e/Cargo.toml --test e2e
+    - mise run nextest

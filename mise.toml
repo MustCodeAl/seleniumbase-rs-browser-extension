@@ -9,9 +9,10 @@
 [tools]
 bun = "latest"
 node = "lts"
-# The e2e crate depends on seleniumbase-rs and seleniumbase-rs-stealth (tag v0.15.0).
+# The e2e crate depends on seleniumbase-rs and seleniumbase-rs-stealth.
 # Plain tool versions (no `[env]`, no `components` table) so mise needs no trust prompt.
 rust = "1.100"
+cargo-nextest = "0.9"
 
 [tasks.build]
 description = "Build dist/chrome and dist/firefox, and a zip of each"
@@ -34,14 +35,44 @@ description = "Formatting check on the e2e crate"
 dir = "e2e"
 run = "cargo fmt --all -- --check"
 
+[tasks.fmt-fix]
+description = "Auto-format the e2e Rust crate"
+dir = "e2e"
+run = "cargo fmt --all"
+
+[tasks.audit]
+description = "Audit JavaScript/TypeScript dependencies through Bun"
+run = "bun audit"
+
+[tasks.nextest]
+description = "Non-ignored nextest and doctests on the e2e crate"
+dir = "e2e"
+env = { CARGO_BUILD_JOBS = "2", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", MBX_SCHEDULER_TESTS = "1" }
+run = [
+  "cargo nextest run --no-tests=pass",
+  "cargo test --doc",
+]
+
+[tasks.coverage]
+description = "Run e2e crate coverage with cargo-llvm-cov + cargo-nextest"
+dir = "e2e"
+env = { CARGO_BUILD_JOBS = "2", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", MBX_SCHEDULER_TESTS = "1" }
+run = "cargo llvm-cov nextest"
+
+[tasks.mutants]
+description = "Run mutation testing on the e2e crate with cargo-mutants + cargo-nextest"
+dir = "e2e"
+env = { CARGO_BUILD_JOBS = "2", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", MBX_SCHEDULER_TESTS = "1" }
+run = "cargo mutants --test-tool=nextest"
+
 [tasks.e2e]
 description = "Load the extension into headless Chrome from Rust and record, export, run"
 depends = ["build"]
 dir = "e2e"
-env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+env = { CARGO_BUILD_JOBS = "2", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", MBX_SCHEDULER_TESTS = "1" }
 run = [
   "cd .. && bun run scripts/build.ts --e2e",
-  "cargo test --test e2e -- --ignored --test-threads=1",
+  "cargo nextest run --test e2e --run-ignored only -j 1",
 ]
 
 [tasks."e2e:lint"]
@@ -53,10 +84,41 @@ run = [
   "cargo clippy --all-targets -- -D warnings",
 ]
 
+[tasks."e2e:doc"]
+description = "Strict rustdoc on the e2e crate"
+dir = "e2e"
+env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", RUSTDOCFLAGS = "-D warnings" }
+run = "cargo doc --no-deps"
+
+[tasks.deslopfy]
+description = "Run cargo-deslopfy static hygiene audit on the e2e crate"
+dir = "e2e"
+run = "cargo deslopfy"
+
+[tasks.tokensave-sync]
+description = "Synchronize the local TokenSave code graph index"
+run = "tokensave sync"
+
 [tasks.gate]
 description = "Unit tests, lint (typecheck, manifest rules, web-ext), and e2e lint"
 run = [
   { task = "test" },
   { task = "lint" },
   { task = "e2e:lint" },
+]
+
+[tasks.gate-release]
+description = "Full release gate: build, unit tests, lint, e2e lint, nextest, and deslopfy"
+run = [
+  { task = "build" },
+  { task = "gate" },
+  { task = "nextest" },
+  { task = "deslopfy" },
+]
+
+[tasks.nextest-gate]
+description = "Full companion gate plus e2e nextest check"
+run = [
+  { task = "gate" },
+  { task = "nextest" },
 ]

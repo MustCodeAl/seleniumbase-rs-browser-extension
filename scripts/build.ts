@@ -164,8 +164,6 @@ function builtName(source: string): string {
   return source.replace(/\.[cm]?[jt]s$/, ".js");
 }
 
-// ------------------------------------------------------------------ icons
-
 function png(size: number): Uint8Array {
   const rows: number[] = [];
   const radius = size * 0.22;
@@ -217,8 +215,6 @@ function png(size: number): Uint8Array {
 
 const ICON_SIZES = [16, 32, 48, 128];
 
-// ------------------------------------------------------------------ zip
-
 function zipFiles(files: { name: string; data: Uint8Array }[]): Uint8Array {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
@@ -265,8 +261,6 @@ function zipFiles(files: { name: string; data: Uint8Array }[]): Uint8Array {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...parts, directory, end]);
 }
-
-// ------------------------------------------------------------------ build
 
 async function bundle(entry: string, outdir: string, browser: string, naming = "[name].[ext]") {
   const result = await Bun.build({
