@@ -716,9 +716,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-rustls"
-version = "0.27.10"
+version = "0.27.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53"
+checksum = "9c0534eaceb2efbacd90cfc1e9263d6b58a94340cafa4f0c3f093181ff5826a1"
 dependencies = [
  "http",
  "hyper",
@@ -1615,7 +1615,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sbrs-companion-e2e"
 version = "0.1.0"
 dependencies = [
- "seleniumbase-rs 0.17.0 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.0)",
+ "seleniumbase-rs 0.17.1 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.1)",
  "seleniumbase-rs-stealth",
  "serde_json",
  "tempfile",
@@ -1689,8 +1689,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.0"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.0#be7a3baf688f15a3874ec8e96e897200aed365cc"
+version = "0.17.1"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.1#03dad15ad0ed3196246106949155d05808fdd446"
 dependencies = [
  "anstream",
  "argon2",
@@ -1733,8 +1733,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.0"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs#be7a3baf688f15a3874ec8e96e897200aed365cc"
+version = "0.17.1"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs#03dad15ad0ed3196246106949155d05808fdd446"
 dependencies = [
  "anstream",
  "argon2",
@@ -1772,8 +1772,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs-plugin"
-version = "0.14.0"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs-plugins?rev=8b9461df96cc701c6e069ceb505c38053e60a83d#8b9461df96cc701c6e069ceb505c38053e60a83d"
+version = "0.14.1"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs-plugins?rev=88fba5f991790a1757c4e0b74b1704e1fcee7c2b#88fba5f991790a1757c4e0b74b1704e1fcee7c2b"
 dependencies = [
  "async-trait",
  "serde",
@@ -1783,12 +1783,12 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs-stealth"
-version = "0.17.0"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.17.0#bdbfc57a168ea0577cc57673d23016305708fa01"
+version = "0.17.1"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.17.1#6d111c17db4386879724281f09915fedb257a38c"
 dependencies = [
  "base64",
  "jiff",
- "seleniumbase-rs 0.17.0 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
+ "seleniumbase-rs 0.17.1 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
  "serde",
  "serde_json",
  "tempfile",
@@ -2381,9 +2381,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-serde"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1"
+checksum = "9ce3ac3b993e76bff41d19cde2460435c03546dccdbf77255452bacf9e768bba"
 dependencies = [
  "serde",
  "tracing-core",
