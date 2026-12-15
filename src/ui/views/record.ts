@@ -1,7 +1,7 @@
 // The Record view: start and stop, the steps (edit, move, delete), and export.
 
 import { ext } from "../../shared/browser/api.ts";
-import { type ExportFormat, FORMATS, isExportFormat } from "../../shared/codegen/index.ts";
+import { type ExportFormat, FORMATS, generate, isExportFormat } from "../../shared/codegen/index.ts";
 import { copyText } from "../../shared/browser/clipboard.ts";
 import { h } from "../../shared/browser/dom.ts";
 import { downloadFile } from "../../shared/download.ts";
@@ -91,13 +91,17 @@ registerView({
     let format: ExportFormat = isExportFormat(savedFormat) ? savedFormat : "cdp";
     let previewText = "";
     let busy = false;
+    let refreshing = false;
+    let refreshPending = false;
+    let refreshScheduled = false;
+    let localMutations = 0;
 
     const guard = async (task: () => Promise<void>): Promise<void> => {
       if (busy) return;
       busy = true;
       try {
         await task();
-        ctx.notify(null);
+        ctx.notify(state.warning);
       } catch (error) {
         ctx.notify(errorText(error));
       } finally {
@@ -105,21 +109,9 @@ registerView({
       }
     };
 
-    async function refresh(): Promise<void> {
+    function updatePreview(): void {
       try {
-        state = await ctx.call(MSG.RECORDER_STATE);
-        ctx.notify(state.warning);
-        draw();
-        await refreshPreview();
-      } catch (error) {
-        ctx.notify(errorText(error));
-      }
-    }
-
-    async function refreshPreview(): Promise<void> {
-      try {
-        const file = await ctx.call(MSG.RECORDER_EXPORT, { format, name: state.name, entry: state.settings.entry });
-        previewText = file.text;
+        previewText = generate(format, state.steps, { name: state.name, entry: state.settings.entry }).text;
       } catch (error) {
         previewText = `// ${errorText(error)}`;
       }
@@ -127,10 +119,55 @@ registerView({
       if (pre) pre.textContent = previewText;
     }
 
-    async function edit(id: string, patch: Record<string, unknown>): Promise<void> {
-      state = await ctx.call(MSG.RECORDER_EDIT_STEP, { id, patch });
+    function applyState(next: RecorderSnapshot): void {
+      state = next;
+      refreshScheduled = false;
+      ctx.notify(state.warning);
+      updatePreview();
       draw();
-      await refreshPreview();
+    }
+
+    async function mutate(task: () => Promise<RecorderSnapshot>): Promise<void> {
+      localMutations++;
+      try {
+        applyState(await task());
+      } finally {
+        localMutations--;
+      }
+    }
+
+    async function refresh(): Promise<void> {
+      if (refreshing) {
+        refreshPending = true;
+        return;
+      }
+      refreshing = true;
+      try {
+        do {
+          refreshPending = false;
+          const next = await ctx.call(MSG.RECORDER_STATE);
+          if (localMutations === 0) applyState(next);
+        } while (refreshPending);
+      } catch (error) {
+        ctx.notify(errorText(error));
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    function scheduleRefresh(): void {
+      if (localMutations > 0 || refreshScheduled) return;
+      refreshScheduled = true;
+      queueMicrotask(() => {
+        if (!refreshScheduled) return;
+        refreshScheduled = false;
+        if (localMutations > 0) return;
+        void refresh();
+      });
+    }
+
+    async function edit(id: string, patch: Record<string, unknown>): Promise<void> {
+      await mutate(() => ctx.call(MSG.RECORDER_EDIT_STEP, { id, patch }));
     }
 
     async function start(): Promise<void> {
@@ -144,9 +181,7 @@ registerView({
       } catch {
         // declined, or not possible here
       }
-      state = await ctx.call(MSG.RECORDER_START, { tabId: tab.id, append: false });
-      draw();
-      await refreshPreview();
+      await mutate(() => ctx.call(MSG.RECORDER_START, { tabId: tab.id, append: false }));
     }
 
     function stepEditor(s: Step) {
@@ -192,9 +227,7 @@ registerView({
     function stepItem(s: Step, index: number) {
       const id = s.id ?? "";
       const move = async (delta: number): Promise<void> => {
-        state = await ctx.call(MSG.RECORDER_MOVE_STEP, { id, delta });
-        draw();
-        await refreshPreview();
+        await mutate(() => ctx.call(MSG.RECORDER_MOVE_STEP, { id, delta }));
       };
       return h(
         "li",
@@ -219,9 +252,7 @@ registerView({
               text: "×",
               onclick: () =>
                 guard(async () => {
-                  state = await ctx.call(MSG.RECORDER_DELETE_STEP, { id });
-                  draw();
-                  await refreshPreview();
+                  await mutate(() => ctx.call(MSG.RECORDER_DELETE_STEP, { id }));
                 }),
             }),
           ),
@@ -233,7 +264,7 @@ registerView({
     function draw(): void {
       if (root.contains(document.activeElement) && document.activeElement?.tagName === "INPUT") return;
       const toggle = state.active
-        ? h("button", { type: "button", class: "primary", text: "Stop", onclick: () => guard(async () => { state = await ctx.call(MSG.RECORDER_STOP); draw(); await refreshPreview(); }) })
+        ? h("button", { type: "button", class: "primary", text: "Stop", onclick: () => guard(() => mutate(() => ctx.call(MSG.RECORDER_STOP))) })
         : h("button", { type: "button", class: "primary", text: state.steps.length > 0 ? "Record again" : "Start recording", onclick: () => guard(start) });
       const scrolls = h("input", { type: "checkbox", checked: Boolean(state.settings.recordScroll), "aria-label": "Record scrolling" });
       scrolls.addEventListener("change", () =>
@@ -245,14 +276,14 @@ registerView({
       name.addEventListener("change", () =>
         guard(async () => {
           state = await ctx.call(MSG.RECORDER_SETTINGS, { patch: { name: name.value } });
-          await refreshPreview();
+          updatePreview();
         }),
       );
       const formatSelect = h("select", { "aria-label": "Export format" }, FORMATS.map((f) => h("option", { value: f.id, text: f.label, selected: f.id === format })));
       formatSelect.addEventListener("change", () => {
         if (isExportFormat(formatSelect.value)) format = formatSelect.value;
         remember("sbrs.format", format);
-        void refreshPreview();
+        updatePreview();
         draw();
       });
       const entrySelect = h("select", { "aria-label": "Rust entry" }, [
@@ -262,7 +293,7 @@ registerView({
       entrySelect.addEventListener("change", () =>
         guard(async () => {
           state = await ctx.call(MSG.RECORDER_SETTINGS, { patch: { entry: entrySelect.value } });
-          await refreshPreview();
+          updatePreview();
         }),
       );
       const exportNow = async (): Promise<ExportedFile> => ctx.call(MSG.RECORDER_EXPORT, { format, name: state.name, entry: state.settings.entry });
@@ -273,7 +304,7 @@ registerView({
           h("span", { class: "status" }, h("i", { class: `dot${state.active ? " on" : ""}` }), state.active ? "Recording this tab" : "Not recording"),
           h("span", { class: "grow" }),
           toggle,
-          h("button", { type: "button", text: "Clear", disabled: state.steps.length === 0 || state.active, onclick: () => guard(async () => { state = await ctx.call(MSG.RECORDER_CLEAR); editing = null; draw(); await refreshPreview(); }) }),
+          h("button", { type: "button", text: "Clear", disabled: state.steps.length === 0 || state.active, onclick: () => guard(async () => { editing = null; await mutate(() => ctx.call(MSG.RECORDER_CLEAR)); }) }),
         ),
         h("label", { class: "sub" }, scrolls, " Record scrolling"),
         state.steps.length === 0
@@ -291,7 +322,7 @@ registerView({
       );
     }
 
-    ctx.onChange("recorder", () => void refresh());
+    ctx.onChange("recorder", scheduleRefresh);
     draw();
     void refresh();
   },

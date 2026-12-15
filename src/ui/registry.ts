@@ -12,8 +12,9 @@
 //       //   notify(text)         show a notice under the tabs (null clears it)
 //       //   onChange(area, fn)   run fn when the background broadcasts a change of `area`
 //       render(root, ctx) {},
-//       // Optional: called each time the tab is shown.
+//       // Optional: called each time the tab is shown or hidden.
 //       show(root, ctx) {},
+//       hide(root, ctx) {},
 //     });
 //
 // The build bundles the module into the panel (scripts/build.ts).
@@ -43,6 +44,8 @@ export interface View {
   render(root: HTMLElement, ctx: ViewContext): void;
   /** Optional: called each time the tab is shown. */
   show?(root: HTMLElement, ctx: ViewContext): void | Promise<void>;
+  /** Optional: called when switching away from the tab or unloading the panel. */
+  hide?(root: HTMLElement, ctx: ViewContext): void | Promise<void>;
 }
 
 export type RegisteredView = View & { order: number };

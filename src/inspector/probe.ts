@@ -52,8 +52,17 @@ export async function probePage(): Promise<ProbeReport> {
       return null;
     }
   };
-  const within = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
-    Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+  const within = <T>(promise: Promise<T>, ms: number): Promise<T | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      promise,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    });
+  };
 
   const nav = navigator as Navigator & NavigatorExtras;
 
@@ -79,7 +88,7 @@ export async function probePage(): Promise<ProbeReport> {
     buildID: safe(() => nav.buildID),
   };
 
-  const userAgentData = await asafe(async () => {
+  const userAgentDataPromise = asafe(async () => {
     const data = nav.userAgentData;
     if (!data) return null;
     const out: ProbeUserAgentData = {
@@ -118,46 +127,7 @@ export async function probePage(): Promise<ProbeReport> {
     return out;
   });
 
-  const screenInfo = safe(() => ({
-    width: screen.width,
-    height: screen.height,
-    availWidth: screen.availWidth,
-    availHeight: screen.availHeight,
-    colorDepth: screen.colorDepth,
-    pixelDepth: screen.pixelDepth,
-  }));
-  const devicePixelRatio = safe(() => window.devicePixelRatio);
-  const windowInfo = safe(() => ({
-    innerWidth: window.innerWidth,
-    innerHeight: window.innerHeight,
-    outerWidth: window.outerWidth,
-    outerHeight: window.outerHeight,
-    screenX: window.screenX,
-    screenY: window.screenY,
-  }));
-  const timezone = safe(() => ({
-    name: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    offsetMinutes: new Date().getTimezoneOffset(),
-    locale: Intl.DateTimeFormat().resolvedOptions().locale,
-  }));
-
-  const webgl = safe((): ProbeWebGl | null => {
-    const canvas = document.createElement("canvas");
-    // The legacy context name answers with the same kind of context.
-    const gl = (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
-    if (!gl) return null;
-    const debug = gl.getExtension("WEBGL_debug_renderer_info");
-    return {
-      vendor: gl.getParameter(gl.VENDOR),
-      renderer: gl.getParameter(gl.RENDERER),
-      version: gl.getParameter(gl.VERSION),
-      unmaskedVendor: debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : null,
-      unmaskedRenderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
-      webgl2: Boolean(document.createElement("canvas").getContext("webgl2")),
-    };
-  });
-
-  const canvasInfo = await asafe(async () => {
+  const canvasInfoPromise = asafe(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 240;
     canvas.height = 60;
@@ -188,22 +158,74 @@ export async function probePage(): Promise<ProbeReport> {
   });
 
   const permissionNames = ["notifications", "geolocation", "camera", "microphone", "clipboard-read", "persistent-storage"];
-  const states: Record<string, string | null> = {};
-  if (nav.permissions && typeof nav.permissions.query === "function") {
-    for (const name of permissionNames) {
-      states[name] = await asafe(async () => {
-        // Browsers answer for more names than lib.dom lists.
-        const status = await within(nav.permissions.query({ name } as PermissionDescriptor), 800);
-        return status ? status.state : null;
-      });
-    }
-  }
-  const notificationPermission = safe(() => Notification.permission);
+  const permissionsPromise: Promise<Record<string, string | null>> =
+    nav.permissions && typeof nav.permissions.query === "function"
+      ? Promise.all(
+          permissionNames.map(async (name): Promise<[string, string | null]> => [
+            name,
+            await asafe(async () => {
+              // Browsers answer for more names than lib.dom lists.
+              const status = await within(nav.permissions.query({ name } as PermissionDescriptor), 800);
+              return status ? status.state : null;
+            }),
+          ]),
+        ).then((entries) => Object.fromEntries(entries))
+      : Promise.resolve({});
 
-  const counts = { audioinput: 0, audiooutput: 0, videoinput: 0 };
-  const devices = await asafe(async () =>
+  const devicesPromise = asafe(async () =>
     nav.mediaDevices ? await within(nav.mediaDevices.enumerateDevices(), 1500) : null,
   );
+
+  const screenInfo = safe(() => ({
+    width: screen.width,
+    height: screen.height,
+    availWidth: screen.availWidth,
+    availHeight: screen.availHeight,
+    colorDepth: screen.colorDepth,
+    pixelDepth: screen.pixelDepth,
+  }));
+  const devicePixelRatio = safe(() => window.devicePixelRatio);
+  const windowInfo = safe(() => ({
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    outerWidth: window.outerWidth,
+    outerHeight: window.outerHeight,
+    screenX: window.screenX,
+    screenY: window.screenY,
+  }));
+  const timezone = safe(() => ({
+    name: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    offsetMinutes: new Date().getTimezoneOffset(),
+    locale: Intl.DateTimeFormat().resolvedOptions().locale,
+  }));
+
+  let webglTampered = false;
+  const webgl = safe((): ProbeWebGl | null => {
+    const canvas = document.createElement("canvas");
+    // The legacy context name answers with the same kind of context.
+    const gl = (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
+    if (!gl) return null;
+    webglTampered = safe(() => !String(gl.getParameter).includes("[native code]"), false);
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
+    return {
+      vendor: gl.getParameter(gl.VENDOR),
+      renderer: gl.getParameter(gl.RENDERER),
+      version: gl.getParameter(gl.VERSION),
+      unmaskedVendor: debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : null,
+      unmaskedRenderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
+      webgl2: Boolean(document.createElement("canvas").getContext("webgl2")),
+    };
+  });
+
+  const notificationPermission = safe(() => Notification.permission);
+  const [userAgentData, canvasInfo, states, devices] = await Promise.all([
+    userAgentDataPromise,
+    canvasInfoPromise,
+    permissionsPromise,
+    devicesPromise,
+  ]);
+
+  const counts = { audioinput: 0, audiooutput: 0, videoinput: 0 };
   if (devices) {
     for (const device of devices) if (device.kind in counts) counts[device.kind] += 1;
   }
@@ -222,14 +244,14 @@ export async function probePage(): Promise<ProbeReport> {
   }
   const renderer = (webgl && (webgl.unmaskedRenderer || webgl.renderer)) || "";
   if (/SwiftShader|llvmpipe|Software Renderer/i.test(renderer)) markers.push("software_webgl");
-  const globals = safe(() =>
-    Object.keys(window).filter((k) => /^\$?cdc_|^__(webdriver|selenium|driver)|^_Selenium_IDE_Recorder$|^callPhantom$|^__nightmare$/i.test(k)),
-    [],
+  const windowPropNames = safe(() => Object.getOwnPropertyNames(window), []);
+  const globals = windowPropNames.filter((k) =>
+    /^\$?cdc_|^__(webdriver|selenium|driver)|^_Selenium_IDE_Recorder$|^callPhantom$|^__nightmare$/i.test(k),
   );
   if (globals.length > 0) markers.push("automation_globals");
   const strong = ["ua_headless", "webdriver_true", "zero_outer_size", "notification_permission_mismatch", "automation_globals"];
 
-  const cdpWindow = safe(() => Object.getOwnPropertyNames(window).filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k) || /^__(webdriver|selenium|driver)/i.test(k)), []) || [];
+  const cdpWindow = windowPropNames.filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k) || /^__(webdriver|selenium|driver)/i.test(k));
   const cdpDoc = safe(() => (typeof document !== "undefined" ? Object.getOwnPropertyNames(document).filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k)) : []), []) || [];
   const cdpRuntime = safe(() => {
     const win = window as unknown as Record<string, unknown>;
@@ -239,13 +261,6 @@ export async function probePage(): Promise<ProbeReport> {
     }
     return arts;
   }, []) || [];
-
-  const webglTampered = safe(() => {
-    const canvas = document.createElement("canvas");
-    const gl = (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
-    if (!gl) return false;
-    return !String(gl.getParameter).includes("[native code]");
-  }, false) ?? false;
 
   const canvasDiag = safe(() => {
     const c1 = document.createElement("canvas");
@@ -285,8 +300,29 @@ export async function probePage(): Promise<ProbeReport> {
   }, false) ?? false;
 
   const pageCookies = safe(() => (typeof document !== "undefined" ? document.cookie : ""), "") ?? "";
-  const pageScripts = safe(() => (typeof document !== "undefined" ? Array.from(document.querySelectorAll("script"), (s) => s.src || s.textContent || "").slice(0, 50) : []), []) || [];
-  const pageIframes = safe(() => (typeof document !== "undefined" ? Array.from(document.querySelectorAll("iframe"), (f) => f.src || "").slice(0, 20) : []), []) || [];
+  const pageScripts = safe(() => {
+    if (typeof document === "undefined") return [];
+    const nodes = document.querySelectorAll("script");
+    const out: string[] = [];
+    const limit = Math.min(nodes.length, 50);
+    for (let i = 0; i < limit; i++) {
+      const s = nodes[i];
+      if (!s) continue;
+      out.push(s.src || (s.textContent ? s.textContent.slice(0, 4096) : ""));
+    }
+    return out;
+  }, []) || [];
+  const pageIframes = safe(() => {
+    if (typeof document === "undefined") return [];
+    const nodes = document.querySelectorAll("iframe");
+    const out: string[] = [];
+    const limit = Math.min(nodes.length, 20);
+    for (let i = 0; i < limit; i++) {
+      const f = nodes[i];
+      if (f) out.push(f.src || "");
+    }
+    return out;
+  }, []) || [];
   const pageHtml = safe(() => (typeof document !== "undefined" && document.documentElement ? document.documentElement.outerHTML.slice(0, 100_000) : ""), "") ?? "";
 
   const pageSignals = {

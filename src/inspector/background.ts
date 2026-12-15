@@ -151,21 +151,36 @@ function inPageMonitor(): void {
     const origError = console.error;
     console.error = function (...args: unknown[]) {
       origError.apply(console, args);
+      const formatArg = (a: unknown): string => {
+        if (typeof a === "object" && a !== null) {
+          try {
+            return JSON.stringify(a);
+          } catch {
+            // circular or non-serializable object
+          }
+        }
+        try {
+          return String(a);
+        } catch {
+          return "[unserializable]";
+        }
+      };
       emit({
         category: "console",
         method: "Runtime.consoleAPICalled",
         severity: "error",
-        summary: `console.error: ${args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")}`,
-        details: { args: args.map(String) },
+        summary: `console.error: ${args.map(formatArg).join(" ")}`,
+        details: { args: args.map((a) => { try { return String(a); } catch { return "[unserializable]"; } }) },
       });
     };
   }
 
   if (typeof window.fetch === "function") {
     const origFetch = window.fetch;
-    window.fetch = async function (...args: [RequestInfo | URL, RequestInit?]) {
+    window.fetch = (async function (this: typeof window, ...args: [RequestInfo | URL, RequestInit?]) {
       const start = performance.now();
-      const url = typeof args[0] === "string" ? args[0] : (args[0] as Request).url;
+      const input = args[0];
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const method = (args[1]?.method || "GET").toUpperCase();
       emit({
         category: "network",
@@ -203,7 +218,7 @@ function inPageMonitor(): void {
         });
         throw err;
       }
-    };
+    }) as typeof window.fetch;
   }
 }
 
@@ -246,6 +261,7 @@ registerHandler(MSG.STREAM_START, async ({ tabId }) => {
       args: [tabId],
     });
   } catch (err) {
+    activeStreamTabs.delete(tabId);
     throw new Error(accessError(err, tab.url));
   }
   const events = streamBuffers.get(tabId) ?? [];
@@ -273,6 +289,7 @@ registerHandler(
   MSG.STREAM_EMIT,
   async ({ tabId, eventData }) => {
     if (typeof tabId !== "number" || !isRecord(eventData)) return { ok: false };
+    if (!activeStreamTabs.has(tabId)) return { ok: false };
     const category = typeof eventData.category === "string" ? (eventData.category as StreamEvent["category"]) : "bidi";
     const method = typeof eventData.method === "string" ? eventData.method : "Event";
     const summary = typeof eventData.summary === "string" ? eventData.summary : "";
@@ -291,3 +308,8 @@ registerHandler(
   },
   "any",
 );
+
+ext.tabs.onRemoved.addListener((tabId) => {
+  streamBuffers.delete(tabId);
+  activeStreamTabs.delete(tabId);
+});

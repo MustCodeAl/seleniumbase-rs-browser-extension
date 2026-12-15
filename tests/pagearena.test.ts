@@ -81,4 +81,48 @@ describe("PageArena DOM Pruner & Token Counter", () => {
     expect(result.markdown).toContain("| Apple | $1.50 |");
     expect(result.markdown).toContain("| Banana | $0.75 |");
   });
+
+  test("formats ordered, unordered, nested, and direct list items accurately", () => {
+    const d = dom(`
+      <div>
+        <ol id="ordered">
+          <li>First</li>
+          <li>Second<ul><li>Nested A</li><li>Nested B</li></ul></li>
+          <li>Third</li>
+        </ol>
+        <ul id="unordered">
+          <li>Alpha</li>
+          <li>Beta</li>
+        </ul>
+      </div>
+    `);
+    const olResult = pruneAndCountTokens(d.$("#ordered"));
+    expect(olResult.markdown).toContain("1. First");
+    expect(olResult.markdown).toContain("2. Second");
+    expect(olResult.markdown).toContain("- Nested A");
+    expect(olResult.markdown).toContain("- Nested B");
+    expect(olResult.markdown).toContain("3. Third");
+
+    const ulResult = pruneAndCountTokens(d.$("#unordered"));
+    expect(ulResult.markdown).toContain("- Alpha");
+    expect(ulResult.markdown).toContain("- Beta");
+    expect(ulResult.markdown).not.toContain("1.");
+
+    const thirdLi = d.document.querySelectorAll("#ordered > li")[2];
+    expect(thirdLi).toBeDefined();
+    if (thirdLi) {
+      const direct = pruneAndCountTokens(thirdLi);
+      expect(direct.markdown).toBe("3. Third");
+    }
+  });
+
+  test("formats pre/code blocks and reuses TextEncoder deterministically", () => {
+    const d = dom(`<section><pre><code>const x = 1;</code></pre><p>Inline <code>y</code></p></section>`);
+    const el = d.$("section");
+    const first = pruneAndCountTokens(el);
+    const second = pruneAndCountTokens(el);
+    expect(first.markdown).toContain("```\nconst x = 1;\n```");
+    expect(first.markdown).toContain("Inline `y`");
+    expect(second).toEqual(first);
+  });
 });

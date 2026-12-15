@@ -10,7 +10,7 @@ import { callsFor } from "../shared/calls.ts";
 import { h } from "../shared/browser/dom.ts";
 import { MSG, type Message, isMessage, message } from "../shared/protocol.ts";
 import { type PickResult, copyButton, renderPick } from "../shared/pickview.ts";
-import { pruneAndCountTokens } from "../shared/browser/pagearena.ts";
+import { type PageArenaResult, pruneAndCountTokens } from "../shared/browser/pagearena.ts";
 import { INTERACTIVE_SELECTOR, generateSelectors } from "../shared/selectors.ts";
 
 const CSS = `
@@ -47,6 +47,26 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
   let overlay: Overlay | null = null;
   let picking = false;
   let hovered: Element | null = null;
+  let pageArenaCache = new WeakMap<Element, PageArenaResult>();
+  let pendingMove: { x: number; y: number; altKey: boolean } | null = null;
+  let moveRafId: number | null = null;
+
+  function cancelPendingMove(): void {
+    pendingMove = null;
+    if (moveRafId !== null) {
+      window.cancelAnimationFrame(moveRafId);
+      moveRafId = null;
+    }
+  }
+
+  function getPageArena(el: Element): PageArenaResult {
+    let cached = pageArenaCache.get(el);
+    if (!cached) {
+      cached = pruneAndCountTokens(el);
+      pageArenaCache.set(el, cached);
+    }
+    return cached;
+  }
 
   const send = (type: string, payload: Record<string, unknown>): Promise<unknown> => {
     try {
@@ -98,10 +118,14 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
     return overlay !== null && typeof event.composedPath === "function" && event.composedPath().includes(overlay.host);
   }
 
-  function onMove(event: MouseEvent): void {
-    if (!picking || !overlay) return;
+  function flushMove(): void {
+    moveRafId = null;
+    const move = pendingMove;
+    pendingMove = null;
+    if (!move || !picking || !overlay) return;
     const { highlight, tip } = overlay;
-    const el = elementAt(event.clientX, event.clientY, event.altKey);
+    const el = elementAt(move.x, move.y, move.altKey);
+    if (el === hovered) return;
     hovered = el;
     if (!el) {
       highlight.hidden = true;
@@ -110,12 +134,20 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
     }
     const r = el.getBoundingClientRect();
     Object.assign(highlight.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    const pa = pruneAndCountTokens(el);
+    const pa = getPageArena(el);
     const savingsStr = pa.savingsPercent > 0 ? `-${pa.savingsPercent}%` : "0%";
     tip.textContent = `${label(el)} [~${pa.rawTokens} tok -> ~${pa.markdownTokens} tok (${savingsStr})]`;
     Object.assign(tip.style, { left: `${Math.max(0, r.left)}px`, top: `${r.top > 24 ? r.top - 22 : r.bottom + 4}px` });
     highlight.hidden = false;
     tip.hidden = false;
+  }
+
+  function onMove(event: MouseEvent): void {
+    if (!picking || !overlay) return;
+    pendingMove = { x: event.clientX, y: event.clientY, altKey: event.altKey };
+    if (moveRafId === null) {
+      moveRafId = window.requestAnimationFrame(flushMove);
+    }
   }
 
   // While picking, the page must not see the pointer or the click.
@@ -162,7 +194,7 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
     const generated = generateSelectors(el);
     const best = generated.best;
     const info = { tag: generated.tag, inputType: generated.inputType, text: generated.text };
-    const pageArena = pruneAndCountTokens(el);
+    const pageArena = getPageArena(el);
     return {
       at: Date.now(),
       url: location.href,
@@ -197,17 +229,23 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
   }
 
   function pick(el: Element): void {
+    cancelPendingMove();
     picking = false;
+    hovered = null;
     if (overlay) {
       overlay.highlight.hidden = true;
       overlay.tip.hidden = true;
     }
     const result = describeElement(el);
+    pageArenaCache = new WeakMap();
     showPanel(result);
     void send(MSG.INSPECTOR_PICKED, { result });
   }
 
   function start(): void {
+    cancelPendingMove();
+    hovered = null;
+    pageArenaCache = new WeakMap();
     const o = ensureHost();
     if (o.panel) {
       o.panel.remove();
@@ -220,7 +258,10 @@ function create(): NonNullable<Window["__sbrsInspector"]> {
   }
 
   function stop(): void {
+    cancelPendingMove();
     picking = false;
+    hovered = null;
+    pageArenaCache = new WeakMap();
     unlisten();
     if (overlay) overlay.host.remove();
     overlay = null;

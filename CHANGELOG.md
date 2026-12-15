@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Changed
+
+- **Inspector & `pagearena` performance (`src/inspector/content.ts`, `src/shared/browser/pagearena.ts`)**: Throttled pointer-move element picking with `requestAnimationFrame` + `hovered` short-circuiting and a per-session `WeakMap` cache; hoisted a shared `TextEncoder`, replaced `Array.from(childNodes).map(...)` with direct sibling traversal, and removed O(N²) `<li>` indexing inside lists.
+- **Recorder background storage & preview (`src/recorder/background.ts`, `src/ui/views/record.ts`)**: Added a write-through in-memory state cache, batched `storage.local` reads into a single IPC call, avoided waking `storage.local` on `tabs.onUpdated`/`tabs.onRemoved` when recording is inactive, and computed code previews locally without duplicate IPC round-trips.
+- **Stream view lifecycle & DOM updates (`src/ui/panel.ts`, `src/ui/views/stream.ts`, `src/inspector/background.ts`)**: Started in-page stream monitoring lazily on Stream tab `show()` (stopping on `hide()`/`pagehide`), guarded `STREAM_EMIT` against inactive tabs, cleaned up `streamBuffers` on `tabs.onRemoved`, wrapped `console.error` serialization in `try/catch`, kept the filter toolbar mounted, and batched incremental row appends via `requestAnimationFrame`.
+- **Selector generation & fingerprint probe (`src/shared/selectors.ts`, `src/inspector/probe.ts`)**: Evaluated `roleNameXPath`/`countXPath` before `countRoleName`, deduplicated CSS uniqueness `querySelectorAll` passes, parallelized `probePage` async checks via `Promise.all`, bounded inline `<script>` scanning to the first 50 elements, and reused a single `Object.getOwnPropertyNames(window)` scan.
+
+### Previous Unreleased Notes
+
 ### Changed
 
 - The e2e crate and its scratch crate track seleniumbase-rs `main` (the lockfile holds the commit) instead of tag `v0.8.0`.
