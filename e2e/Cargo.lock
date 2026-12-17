@@ -1505,9 +1505,9 @@ dependencies = [
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustc_version"
@@ -1615,7 +1615,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sbrs-companion-e2e"
 version = "0.1.0"
 dependencies = [
- "seleniumbase-rs 0.17.1 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.1)",
+ "seleniumbase-rs 0.17.2 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.2)",
  "seleniumbase-rs-stealth",
  "serde_json",
  "tempfile",
@@ -1689,8 +1689,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.1"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.1#03dad15ad0ed3196246106949155d05808fdd446"
+version = "0.17.2"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.2#1975a3c9007384e65273ea382b16c941beae7732"
 dependencies = [
  "anstream",
  "argon2",
@@ -1733,8 +1733,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.1"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs#03dad15ad0ed3196246106949155d05808fdd446"
+version = "0.17.2"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs#41bdadbeb85b4187ac98ae9efdf5dab150c6ffab"
 dependencies = [
  "anstream",
  "argon2",
@@ -1783,12 +1783,12 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs-stealth"
-version = "0.17.1"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.17.1#6d111c17db4386879724281f09915fedb257a38c"
+version = "0.17.2"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.17.2#c8028fe152c5339ee7418c4b2e2ef0d774d6c750"
 dependencies = [
  "base64",
  "jiff",
- "seleniumbase-rs 0.17.1 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
+ "seleniumbase-rs 0.17.2 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
  "serde",
  "serde_json",
  "tempfile",
@@ -2927,9 +2927,9 @@ dependencies = [
 
 [[package]]
 name = "zlib-rs"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
+checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
 
 [[package]]
 name = "zmij"
