@@ -4,9 +4,9 @@
 // and detects 10+ anti-bot & challenge platforms:
 // Cloudflare, DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, FingerprintJS, reCAPTCHA, hCaptcha.
 
-export type DiagnosticStatus = "pass" | "warn" | "fail" | "info";
+type DiagnosticStatus = "pass" | "warn" | "fail" | "info";
 
-export type BotProtectionKind =
+type BotProtectionKind =
   | "Cloudflare"
   | "DataDome"
   | "Akamai"
@@ -18,14 +18,14 @@ export type BotProtectionKind =
   | "ReCaptcha"
   | "HCaptcha";
 
-export type ProtectionCategory =
+type ProtectionCategory =
   | "Bot Management"
   | "Captcha"
   | "WAF"
   | "Fingerprinting"
   | "Waiting Room";
 
-export interface BotProtectionResult {
+interface BotProtectionResult {
   provider: BotProtectionKind;
   category: ProtectionCategory;
   confidence: number;
@@ -35,7 +35,7 @@ export interface BotProtectionResult {
   mitigation: string;
 }
 
-export interface DiagnosticItem {
+interface DiagnosticItem {
   id: string;
   name: string;
   category: "automation" | "fingerprint" | "challenge" | "graphics";
@@ -96,7 +96,7 @@ export interface AntiBotSummary {
 /**
  * Detects anti-bot protection systems matching the rules in `antibot-detector` plugin.
  */
-export function detectProtections(page: {
+function detectProtections(page: {
   cookies: string;
   scripts: string[];
   iframes: string[];

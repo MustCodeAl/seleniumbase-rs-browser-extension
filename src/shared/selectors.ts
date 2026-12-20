@@ -58,7 +58,7 @@ export interface GeneratedSelectors {
   best: GeneratedCandidate | null;
 }
 
-export const TESTID_ATTRIBUTES = [
+const TESTID_ATTRIBUTES = [
   "data-testid",
   "data-test-id",
   "data-test",
@@ -429,7 +429,7 @@ function anchorXPath(el: Element, doc: Document): string | null {
 }
 
 /** A positional XPath that always names exactly this element. */
-export function pathXPath(el: Element, doc: Document = el.ownerDocument): string {
+function pathXPath(el: Element, doc: Document = el.ownerDocument): string {
   const parts: string[] = [];
   let current: Element | null = el;
   while (current && current.nodeType === 1) {

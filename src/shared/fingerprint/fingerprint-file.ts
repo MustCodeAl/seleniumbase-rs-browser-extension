@@ -21,10 +21,10 @@ import { errorText, isRecord } from "../guards.ts";
 export type Verdict = "match" | "differs" | "not observable";
 
 /** What a file says about one setting; a setting it leaves natural has no claim. */
-export type Claim = { kind: "value"; value: unknown } | { kind: "random" } | { kind: "off" };
+type Claim = { kind: "value"; value: unknown } | { kind: "random" } | { kind: "off" };
 
 /** One setting a file claims. */
-export interface Setting {
+interface Setting {
   key: string;
   label: string;
   claim: Claim;
@@ -42,7 +42,7 @@ export interface FingerprintFile {
 export type Reading = { ok: true; fingerprint: FingerprintFile } | { ok: false; problems: string[] };
 
 /** One line of the comparison table. `note` is "" when there is nothing to add. */
-export interface Row {
+interface Row {
   key: string;
   label: string;
   file: string;
