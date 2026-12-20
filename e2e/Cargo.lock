@@ -1615,7 +1615,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sbrs-companion-e2e"
 version = "0.1.0"
 dependencies = [
- "seleniumbase-rs 0.17.5",
+ "seleniumbase-rs 0.17.6",
  "seleniumbase-rs-stealth",
  "serde_json",
  "tempfile",
@@ -1728,8 +1728,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.5"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.5#01c902c228deee2c3aa8d26faff8936506a0bfd9"
+version = "0.17.6"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.6#323ecdc7202b1810fc318bfa2e22bab3e529d5a1"
 dependencies = [
  "anstream",
  "argon2",
