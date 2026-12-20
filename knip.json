@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@5/overview/schema.json",
+  "entry": [
+    "scripts/lint.ts",
+    "src/background/index.ts",
+    "src/recorder/background.ts",
+    "src/recorder/content.ts",
+    "src/inspector/background.ts",
+    "src/inspector/content.ts",
+    "src/devtools-recorder/devtools.ts",
+    "src/ui/panel.ts",
+    "tests/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

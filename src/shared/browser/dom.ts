@@ -3,7 +3,7 @@
 // extension page or into the overlay on someone else's page.
 
 /** Whether `value` is a DOM node. Checked by shape, so a node of any document or realm counts. */
-export function isNode(value: unknown): value is Node {
+function isNode(value: unknown): value is Node {
   return typeof value === "object" && value !== null && "nodeType" in value;
 }
 

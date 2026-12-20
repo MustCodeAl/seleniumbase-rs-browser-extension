@@ -38,7 +38,7 @@ export function makeLock(): <T>(task: () => Promise<T> | T) => Promise<T> {
   };
 }
 
-export const RESTRICTED = /^(chrome|chrome-extension|edge|about|moz-extension|view-source|devtools|chrome-search|chrome-untrusted):/i;
+const RESTRICTED = /^(chrome|chrome-extension|edge|about|moz-extension|view-source|devtools|chrome-search|chrome-untrusted):/i;
 export const RECORDABLE = /^(https?|file):/i;
 
 /** A message for a person when the extension may not touch a page. */

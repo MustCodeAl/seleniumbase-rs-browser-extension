@@ -61,7 +61,7 @@ export interface ProbeUserAgentData {
   high?: ProbeHighEntropy | null;
 }
 
-export interface ProbeScreen {
+interface ProbeScreen {
   width?: number;
   height?: number;
   availWidth?: number;
@@ -70,7 +70,7 @@ export interface ProbeScreen {
   pixelDepth?: number;
 }
 
-export interface ProbeWindow {
+interface ProbeWindow {
   innerWidth?: number;
   innerHeight?: number;
   outerWidth?: number;
@@ -79,7 +79,7 @@ export interface ProbeWindow {
   screenY?: number;
 }
 
-export interface ProbeTimezone {
+interface ProbeTimezone {
   name?: string;
   offsetMinutes?: number;
   locale?: string;
@@ -94,12 +94,12 @@ export interface ProbeWebGl {
   webgl2?: boolean;
 }
 
-export interface ProbeCanvas {
+interface ProbeCanvas {
   hash: string;
   algorithm: string;
 }
 
-export interface ProbeMedia {
+interface ProbeMedia {
   audioinput?: number;
   audiooutput?: number;
   videoinput?: number;
@@ -155,13 +155,13 @@ export interface ScreenSize {
 }
 
 /** The unmasked WebGL strings: `WebGl` in seleniumbase-rs. */
-export interface WebGlStrings {
+interface WebGlStrings {
   vendor?: string;
   renderer?: string;
 }
 
 /** How many devices of each kind `enumerateDevices()` lists: `MediaDevices` in seleniumbase-rs. */
-export interface MediaDeviceCounts {
+interface MediaDeviceCounts {
   audio_inputs?: number;
   audio_outputs?: number;
   video_inputs?: number;

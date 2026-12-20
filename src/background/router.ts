@@ -15,7 +15,7 @@ import { type Message, isMessage, message } from "../shared/protocol.ts";
 export type Origin = "ui" | "content" | "any";
 
 /** What a handler returns: the fields of the reply, or nothing. */
-export type HandlerResult = object | undefined;
+type HandlerResult = object | undefined;
 
 export type Handler = (message: Message, sender: chrome.runtime.MessageSender) => HandlerResult | Promise<HandlerResult>;
 

@@ -14,7 +14,7 @@ export interface Viewport {
 }
 
 /** One step of a DevTools Recorder user flow; `type` says which fields it has. */
-export interface ReplayStep {
+interface ReplayStep {
   type: string;
   [field: string]: unknown;
 }
