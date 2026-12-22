@@ -119,9 +119,8 @@ registerHandler(MSG.INSPECTOR_EVAL_SELECTOR, async ({ tabId, selector }) => {
 });
 
 function inPageMonitor(): void {
-  const win = window as unknown as Record<string, unknown>;
-  if (win.__sbrsStreamInstalled) return;
-  win.__sbrsStreamInstalled = true;
+  if (Reflect.get(window, "__sbrsStreamInstalled")) return;
+  Reflect.set(window, "__sbrsStreamInstalled", true);
 
   function emit(data: Record<string, unknown>): void {
     window.postMessage({ source: "sbrs-stream", ...data }, "*");
@@ -223,9 +222,8 @@ function inPageMonitor(): void {
 }
 
 function inPageBridge(tid: number): void {
-  const win = window as unknown as Record<string, unknown>;
-  if (win.__sbrsBridgeInstalled) return;
-  win.__sbrsBridgeInstalled = true;
+  if (Reflect.get(window, "__sbrsBridgeInstalled")) return;
+  Reflect.set(window, "__sbrsBridgeInstalled", true);
 
   window.addEventListener("message", (event) => {
     if (event.data && typeof event.data === "object" && (event.data as Record<string, unknown>).source === "sbrs-stream") {

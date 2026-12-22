@@ -159,10 +159,10 @@ impl Server {
                             respond(&mut stream, "200 OK", "text/html; charset=utf-8", MESSY)
                         }
                         "/log" => {
-                            if let Some(event) = query.strip_prefix("e=") {
-                                log.lock()
-                                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                                    .push(decode(event));
+                            if let Some(event) = query.strip_prefix("e=")
+                                && let Ok(mut guard) = log.lock()
+                            {
+                                guard.push(decode(event));
                             }
                             respond(&mut stream, "204 No Content", "text/plain", "");
                         }
@@ -187,14 +187,11 @@ impl Server {
     }
 
     /// Takes the events the pages have logged since the last call.
-    /// A poisoned lock keeps the events it still holds.
     #[must_use]
     pub fn take_log(&self) -> Vec<String> {
-        std::mem::take(
-            &mut *self
-                .log
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        )
+        self.log
+            .lock()
+            .map(|mut guard| std::mem::take(&mut *guard))
+            .unwrap_or_default()
     }
 }

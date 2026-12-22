@@ -22,16 +22,10 @@ const EXTENSION_PAGE_TIMEOUT: Duration = Duration::from_secs(20);
 const EXTENSION_READY_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// The repository root (the folder above `e2e`).
-///
-/// # Panics
-///
-/// If the crate is not inside the repository.
 #[must_use]
 pub fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("e2e is inside the repository")
-        .to_path_buf()
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest.parent().unwrap_or(manifest).to_path_buf()
 }
 
 /// A built extension, `dist/<name>`.

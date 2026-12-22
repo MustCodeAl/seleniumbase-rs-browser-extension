@@ -5,4 +5,5 @@
 // shape in Firefox's, whose own declarations (`typeof browser`) are a different
 // type, so the one cast is here and nowhere else.
 
+// SAFETY: Firefox WebExtension `browser` implements the same Manifest V3 API surface used here.
 export const ext: typeof chrome = (globalThis.browser as unknown as typeof chrome | undefined) ?? globalThis.chrome;
