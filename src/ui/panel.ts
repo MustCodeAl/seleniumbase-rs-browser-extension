@@ -21,7 +21,7 @@ async function call<K extends keyof Replies>(type: K, payload: Record<string, un
   const reply: unknown = await ext.runtime.sendMessage<Message, unknown>(message(type, payload));
   if (!isRecord(reply)) throw new Error("The extension did not answer. Reload it from the extensions page.");
   if (reply.ok !== true) throw new Error(typeof reply.error === "string" && reply.error !== "" ? reply.error : "Something went wrong.");
-  // The background answers each message type with the fields `Replies` lists for it.
+  // SAFETY: Background message router returns the typed Replies[K] payload verified by ok === true above.
   return reply as unknown as Replies[K];
 }
 

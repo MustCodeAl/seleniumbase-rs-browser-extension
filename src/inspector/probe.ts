@@ -254,10 +254,9 @@ export async function probePage(): Promise<ProbeReport> {
   const cdpWindow = windowPropNames.filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k) || /^__(webdriver|selenium|driver)/i.test(k));
   const cdpDoc = safe(() => (typeof document !== "undefined" ? Object.getOwnPropertyNames(document).filter((k) => /^(\$|_)?[cC][dD][cC]_/i.test(k)) : []), []) || [];
   const cdpRuntime = safe(() => {
-    const win = window as unknown as Record<string, unknown>;
     const arts: string[] = [];
     for (const k of ["__webdriver_evaluate", "__selenium_evaluate", "__webdriver_script_function", "__fxdriver_unwrapped"]) {
-      if (win[k] !== undefined) arts.push(k);
+      if (Reflect.get(window, k) !== undefined) arts.push(k);
     }
     return arts;
   }, []) || [];
@@ -295,8 +294,7 @@ export async function probePage(): Promise<ProbeReport> {
   const turnstileIframes = safe(() => (typeof document !== "undefined" ? document.querySelectorAll('iframe[src*="challenges.cloudflare.com"]').length : 0), 0) ?? 0;
   const turnstileWidgets = safe(() => (typeof document !== "undefined" ? [".cf-turnstile", "[name='cf-turnstile-response']", "[data-turnstile]"].filter((s) => document.querySelector(s) !== null) : []), []) || [];
   const turnstileApi = safe(() => {
-    const win = window as unknown as Record<string, unknown>;
-    return win.turnstile !== undefined || win._cf_chl_opt !== undefined;
+    return Reflect.get(window, "turnstile") !== undefined || Reflect.get(window, "_cf_chl_opt") !== undefined;
   }, false) ?? false;
 
   const pageCookies = safe(() => (typeof document !== "undefined" ? document.cookie : ""), "") ?? "";
@@ -336,12 +334,12 @@ export async function probePage(): Promise<ProbeReport> {
     webdriver: {
       flag: safe(() => nav.webdriver),
       overridden: safe(() => {
-        const proto = Object.getPrototypeOf(nav) as unknown as Record<string, unknown>;
-        return Object.getOwnPropertyDescriptor(proto, "webdriver") !== undefined;
+        const proto = Object.getPrototypeOf(nav);
+        return proto !== null && Object.getOwnPropertyDescriptor(proto, "webdriver") !== undefined;
       }, false) ?? false,
       nativeGetter: safe(() => {
-        const proto = Object.getPrototypeOf(nav) as unknown as Record<string, unknown>;
-        const desc = Object.getOwnPropertyDescriptor(proto, "webdriver");
+        const proto = Object.getPrototypeOf(nav);
+        const desc = proto !== null ? Object.getOwnPropertyDescriptor(proto, "webdriver") : undefined;
         return desc?.get ? String(desc.get).includes("[native code]") : true;
       }, true) ?? true,
     },
