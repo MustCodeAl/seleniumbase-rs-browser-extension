@@ -8,7 +8,7 @@
 
 import { fnIdent, rustStr } from "../rust.ts";
 import { type Step, pickSelector } from "../steps.ts";
-import { CDP_KEYS, type ProgramOptions, entryAttribute, filesTodo, intLiteral, secretNote, skipped } from "./common.ts";
+import { CDP_KEYS, type ProgramOptions, entryAttribute, filePathLiterals, intLiteral, secretNote, skipped } from "./common.ts";
 
 /** The statements of one step, without indentation, and the `sb_cdp` names they use. */
 export interface CdpStatements {
@@ -92,9 +92,21 @@ export function cdpStatements(s: Step): CdpStatements {
       }
       break;
     case "setFiles":
-      lines.push(
-        ...filesTodo(s.names, `${loc ?? "page.locator(...)"}: set the file input to the file's path`),
-      );
+      if (needTarget()) {
+        const paths = filePathLiterals(s.names);
+        lines.push("{");
+        lines.push(`    ${loc}.focus().await?;`);
+        lines.push(
+          '    let active = page.execute("Runtime.evaluate", seleniumbase_rs::json::json!({ "expression": "document.activeElement" })).await?;',
+        );
+        lines.push(
+          `    let files: Vec<String> = [${paths.join(", ")}].into_iter().map(|p| std::fs::canonicalize(p).map(|abs| abs.to_string_lossy().into_owned())).collect::<Result<Vec<_>, _>>()?;`,
+        );
+        lines.push(
+          '    page.execute("DOM.setFileInputFiles", seleniumbase_rs::json::json!({ "files": files, "objectId": active["result"]["objectId"] })).await?;',
+        );
+        lines.push("}");
+      }
       break;
     case "scroll": {
       const x = intLiteral(s.x);
@@ -115,6 +127,41 @@ export function cdpStatements(s: Step): CdpStatements {
         imports.push("State");
         lines.push(`${loc}.wait_for(State::${s.visible === false ? "Present" : "Visible"}).await?;`);
       }
+      break;
+    case "assertText":
+      if (needTarget()) lines.push(`${loc}.expect().to_contain_text(${rustStr(s.text ?? "")}).await?;`);
+      break;
+    case "assertExactText":
+      if (needTarget()) lines.push(`${loc}.expect().to_have_text(${rustStr(s.text ?? "")}).await?;`);
+      break;
+    case "assertElement":
+      if (needTarget()) lines.push(`${loc}.expect().to_be_visible().await?;`);
+      break;
+    case "assertTitle":
+      lines.push(`page.expect().to_have_title(${rustStr(s.text ?? "")}).await?;`);
+      break;
+    case "assertUrl":
+      lines.push(`page.expect().to_have_url(${rustStr(s.url ?? "")}).await?;`);
+      break;
+    case "waitForLoad":
+      lines.push("page.wait_for_load().await?;");
+      break;
+    case "sleep": {
+      const ms = intLiteral(s.durationMs);
+      if (ms === null || Number(ms) < 0) lines.push(skipped("sleep has no duration"));
+      else lines.push(`tokio::time::sleep(std::time::Duration::from_millis(${ms})).await;`);
+      break;
+    }
+    case "screenshot":
+      if (typeof s.value === "string" && s.value !== "") {
+        lines.push(`std::fs::write(${rustStr(s.value)}, page.screenshot().await?)?;`);
+      } else {
+        lines.push("let _ = page.screenshot().await?;");
+      }
+      break;
+    case "evaluate":
+      if (typeof s.value !== "string" || s.value === "") lines.push(skipped("evaluate has no script"));
+      else lines.push(`page.evaluate(${rustStr(s.value)}).await?;`);
       break;
     case "unsupported":
       lines.push(skipped(s.description ?? "a step with no equivalent"));
@@ -137,7 +184,7 @@ export function cdpProgram(steps: Step[], options: ProgramOptions = {}): string 
     for (const name of used) imports.add(name);
     for (const line of lines) body += `    ${line}\n`;
   }
-  const names = [...imports].sort().join(", ");
+  const names = [...imports].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(", ");
   const head = entryAttribute(entry, fnIdent(options.name ?? "recorded_test"));
   return (
     `use seleniumbase_rs::sb_cdp::{${names}};\n` +

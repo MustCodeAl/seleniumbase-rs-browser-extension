@@ -41,7 +41,19 @@ describe("probePage", () => {
   });
 
   test("runs userAgentData, permissions, and enumerateDevices concurrently", async () => {
-    const delay = <T>(ms: number, value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), ms));
+    const pending: (() => void)[] = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const defer = <T>(value: T): Promise<T> => {
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+      return new Promise((resolve) => {
+        pending.push(() => {
+          inFlight -= 1;
+          resolve(value);
+        });
+      });
+    };
     const navDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     const mockNav = {
       userAgent: "Mozilla/5.0 Chrome/130.0.0.0",
@@ -62,22 +74,24 @@ describe("probePage", () => {
         brands: [{ brand: "Chromium", version: "130" }],
         mobile: false,
         platform: "macOS",
-        getHighEntropyValues: () => delay(45, { architecture: "arm", bitness: "64" }),
+        getHighEntropyValues: () => defer({ architecture: "arm", bitness: "64" }),
       },
       permissions: {
-        query: () => delay(45, { state: "prompt" }),
+        query: () => defer({ state: "prompt" }),
       },
       mediaDevices: {
-        enumerateDevices: () => delay(45, [{ kind: "audioinput" }, { kind: "videoinput" }]),
+        enumerateDevices: () => defer([{ kind: "audioinput" }, { kind: "videoinput" }]),
       },
     };
     Object.defineProperty(globalThis, "navigator", { value: mockNav, configurable: true });
     try {
-      const started = performance.now();
-      const report = await probePage();
-      const elapsed = performance.now() - started;
-      // 8 sequential 45ms awaits would take >=360ms; concurrent Promise.all finishes near ~45ms.
-      expect(elapsed).toBeLessThan(250);
+      const reportPromise = probePage();
+      await Promise.resolve();
+      // All 8 async probes (high-entropy UA, 6 permission queries, enumerateDevices) must start before any resolves.
+      expect(maxInFlight).toBe(8);
+      expect(pending).toHaveLength(8);
+      for (const release of pending) release();
+      const report = await reportPromise;
       expect(report.userAgentData?.high?.architecture).toBe("arm");
       expect(report.permissions?.notifications).toBe("prompt");
       expect(report.permissions?.["persistent-storage"]).toBe("prompt");

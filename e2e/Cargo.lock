@@ -1615,7 +1615,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sbrs-companion-e2e"
 version = "0.1.0"
 dependencies = [
- "seleniumbase-rs 0.17.7 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.7)",
+ "seleniumbase-rs 0.18.0 (git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.18.0)",
  "seleniumbase-rs-stealth",
  "serde_json",
  "tempfile",
@@ -1689,8 +1689,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.7"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.17.7#bce874b6888536b8d3995b77a54fd95abce434d7"
+version = "0.18.0"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs?tag=v0.18.0#90f7f72ca675f23c6f188422419830fed110357c"
 dependencies = [
  "anstream",
  "argon2",
@@ -1733,8 +1733,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs"
-version = "0.17.7"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs#bce874b6888536b8d3995b77a54fd95abce434d7"
+version = "0.18.0"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs#90f7f72ca675f23c6f188422419830fed110357c"
 dependencies = [
  "anstream",
  "argon2",
@@ -1772,8 +1772,8 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs-plugin"
-version = "0.14.1"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs-plugins?rev=88fba5f991790a1757c4e0b74b1704e1fcee7c2b#88fba5f991790a1757c4e0b74b1704e1fcee7c2b"
+version = "0.15.0"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs-plugins?rev=5fe5328d10f76bf7ba64266ad121af25efd8e0d9#5fe5328d10f76bf7ba64266ad121af25efd8e0d9"
 dependencies = [
  "async-trait",
  "serde",
@@ -1783,12 +1783,12 @@ dependencies = [
 
 [[package]]
 name = "seleniumbase-rs-stealth"
-version = "0.17.7"
-source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.17.7#7f2f8e93fe19d533251ab3ffa7e70231d419d527"
+version = "0.18.0"
+source = "git+https://github.com/MustCodeAl/seleniumbase-rs-stealth?tag=v0.18.0#830a29827e0e5a0e0a2e7469f497287413eaa895"
 dependencies = [
  "base64",
  "jiff",
- "seleniumbase-rs 0.17.7 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
+ "seleniumbase-rs 0.18.0 (git+https://github.com/MustCodeAl/seleniumbase-rs)",
  "serde",
  "serde_json",
  "tempfile",

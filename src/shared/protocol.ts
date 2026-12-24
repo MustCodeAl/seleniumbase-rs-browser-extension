@@ -11,6 +11,9 @@
 //
 // Types are written here so the sender and the receiver cannot drift apart.
 
+import type { BridgeSnapshot } from "./bridge.ts";
+import type { ExportedFile } from "./codegen/index.ts";
+import type { ConvertResult } from "./converter/types.ts";
 import type { Fingerprint, PageProbe } from "./fingerprint/fingerprint.ts";
 import { isRecord } from "./guards.ts";
 import type { PickResult } from "./pickview.ts";
@@ -41,6 +44,13 @@ export const MSG = {
   STREAM_STOP: "stream/stop",
   STREAM_POLL: "stream/poll",
   STREAM_CLEAR: "stream/clear",
+  BRIDGE_STATUS: "bridge/status",
+  BRIDGE_CONNECT: "bridge/connect",
+  BRIDGE_DISCONNECT: "bridge/disconnect",
+  BRIDGE_PING: "bridge/ping",
+  BRIDGE_SEND_STEPS: "bridge/send-steps",
+  BRIDGE_CONFIG: "bridge/config",
+  CONVERTER_CONVERT: "converter/convert",
 
   // Content script to background.
   RECORDER_HELLO: "recorder/hello",
@@ -92,12 +102,7 @@ export interface RecorderSnapshot {
   title: string;
 }
 
-/** A generated file: what the recorder answers to an export, and `generate` returns. */
-export interface ExportedFile {
-  filename: string;
-  mime: string;
-  text: string;
-}
+export type { ExportedFile };
 
 /** The fields of the `ok: true` answer to each message the panel sends. */
 export interface Replies {
@@ -120,4 +125,11 @@ export interface Replies {
   [MSG.STREAM_POLL]: { events: StreamEvent[] };
   [MSG.STREAM_CLEAR]: { ok: boolean };
   [MSG.STREAM_EMIT]: { ok: boolean };
+  [MSG.BRIDGE_STATUS]: BridgeSnapshot;
+  [MSG.BRIDGE_CONNECT]: BridgeSnapshot;
+  [MSG.BRIDGE_DISCONNECT]: BridgeSnapshot;
+  [MSG.BRIDGE_PING]: BridgeSnapshot;
+  [MSG.BRIDGE_SEND_STEPS]: BridgeSnapshot;
+  [MSG.BRIDGE_CONFIG]: BridgeSnapshot;
+  [MSG.CONVERTER_CONVERT]: ConvertResult;
 }

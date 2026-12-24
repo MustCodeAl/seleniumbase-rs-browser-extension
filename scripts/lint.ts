@@ -17,6 +17,7 @@ const ROOT = resolve(import.meta.dir, "..");
 const WEB_EXT = "web-ext@10.7.0";
 
 const ALLOWED_PERMISSIONS = new Set(["activeTab", "scripting", "storage", "sidePanel"]);
+const ALLOWED_OPTIONAL_PERMISSIONS = new Set(["nativeMessaging"]);
 const ALLOWED_OPTIONAL_HOSTS = new Set(["<all_urls>"]);
 
 /** The manifest keys the rules below read. */
@@ -61,7 +62,7 @@ for (const target of ["chrome", "firefox"]) {
   // JSON.parse is untyped; the build wrote this file, so it has the manifest's shape.
   const m = JSON.parse(readFileSync(file, "utf8")) as CheckedManifest;
   for (const p of m.permissions ?? []) if (!ALLOWED_PERMISSIONS.has(p)) problem(`${target}: permission ${p} is not in the allow list`);
-  for (const p of m.optional_permissions ?? []) if (!ALLOWED_PERMISSIONS.has(p)) problem(`${target}: optional permission ${p} is not in the allow list`);
+  for (const p of m.optional_permissions ?? []) if (!ALLOWED_OPTIONAL_PERMISSIONS.has(p)) problem(`${target}: optional permission ${p} is not in the allow list`);
   for (const p of m.optional_host_permissions ?? []) if (!ALLOWED_OPTIONAL_HOSTS.has(p)) problem(`${target}: optional host permission ${p} is not in the allow list`);
   if (m.host_permissions?.length) problem(`${target}: static host_permissions ${JSON.stringify(m.host_permissions)}`);
   if (m.content_scripts?.length) problem(`${target}: content_scripts are declared; inject on demand instead`);
@@ -77,7 +78,7 @@ if (problems.length > 0) {
   console.error(problems.map((p) => `lint: ${p}`).join("\n"));
   process.exit(1);
 }
-console.log("manifest rules: ok");
+process.stdout.write("manifest rules: ok\n");
 
 let failed = false;
 for (const target of ["firefox"]) {
@@ -87,7 +88,7 @@ for (const target of ["firefox"]) {
     stdout: "inherit",
     stderr: "inherit",
   });
-  console.log(`web-ext lint ${target}: exit ${run.exitCode}`);
+  process.stdout.write(`web-ext lint ${target}: exit ${run.exitCode}\n`);
   if (run.exitCode !== 0) failed = true;
 }
 process.exit(failed ? 1 : 0);

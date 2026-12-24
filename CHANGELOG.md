@@ -4,6 +4,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+### Added
+
+- **Live Bridge (`src/bridge/`)**: Added HTTP JSON, WebSocket, and optional Chrome `nativeMessaging` bridge with loopback-first URL validation (`src/shared/bridge.ts`), persistent `chrome.storage.local` config, `bridge/*` background handlers (`bridge/status`, `bridge/config`, `bridge/connect`, `bridge/disconnect`, `bridge/ping`, `bridge/send-steps`), and the **Bridge** panel tab.
+- **In-Browser Script Converter (`src/converter/`, `src/shared/converter/`)**: Added format auto-detection and parsers for Selenium IDE (`.side`), Playwright (JS/TS), Puppeteer / Chrome DevTools Recorder JSON, and Python SeleniumBase (`BaseCase` and `sb.cdp`), extended `StepType` and `codegen/` with assertions, waits, sleeps, screenshots, and script evaluation, added `converter/convert`, and enabled the **Convert** panel tab.
+
+### Changed
+
+- **Sync with `seleniumbase-rs` `v0.18.0` and `seleniumbase-rs-stealth` `v0.18.0` (`package.json`, `e2e/Cargo.toml`, `e2e/src/scratch.rs`, `e2e/README.md`, `README.md`, `context7.json`)**: Bumped companion extension version to `0.1.2` and updated `e2e`, scratch crate, and docs dependency pins to `v0.18.0`.
+- **Migrate static verification to `unsloppy` `v0.6.0` (`unsloppy.toml`, `mise.toml`, `.gitlab-ci.yml`, `.gitignore`)**: Replaced standalone `deslop` / `cargo-deslopfy` config (`e2e/deslopfy.toml`), mise tasks, and GitLab CI job with `unsloppy` `v0.6.0`.
+
 ## [0.1.1] - 2026-12-15
 
 ### Changed

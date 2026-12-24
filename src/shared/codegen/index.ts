@@ -1,12 +1,18 @@
 // One entry point for every export format.
 
-import type { ExportedFile } from "../protocol.ts";
 import { testIdent } from "../rust.ts";
 import type { Step } from "../steps.ts";
 import { basecaseProgram } from "./basecase.ts";
 import { cdpProgram } from "./cdp.ts";
 import type { Entry } from "./common.ts";
 import { type Viewport, toReplay } from "./replay.ts";
+
+/** A generated file: what `generate` returns and the recorder exports. */
+export interface ExportedFile {
+  filename: string;
+  mime: string;
+  text: string;
+}
 
 export type ExportFormat = "cdp" | "basecase" | "devtools";
 

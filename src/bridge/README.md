@@ -1,22 +1,11 @@
-# bridge (placeholder)
+# bridge
 
-The live bridge between the extension and a running seleniumbase-rs process. Nothing here yet.
+The live bridge between the Companion extension and a running `seleniumbase-rs`,
+`sbrs-mcp`, or `seleniumbase-rs-web` local process.
 
-To build it:
+## Files
 
-1. Change `feature.json` to describe the feature (remove `"enabled": false`), for example
-
-   ```json
-   {
-     "background": "background.ts",
-     "panelViews": "view.ts",
-     "manifest": { "optional_permissions": ["nativeMessaging"] }
-   }
-   ```
-
-2. `background.ts` registers its message types with `registerHandler` (`../background/router.ts`); message type
-   names start with `bridge/` and are added to `src/shared/protocol.ts`.
-3. `view.ts` calls `registerView` (`../ui/registry.ts`) to add a tab to the panel.
-4. Any permission is added to the allow list in `scripts/lint.ts` on purpose, and explained in the README.
-
-See "Layout and extension points" in the top-level README for what the build does with each field.
+- `feature.json` enables `background.ts`, `view.ts`, and declares the optional `nativeMessaging` permission.
+- `background.ts` handles `bridge/status`, `bridge/config`, `bridge/connect`, `bridge/disconnect`, `bridge/ping`, and `bridge/send-steps`, persisting configuration in `chrome.storage.local` and session status in `chrome.storage.session`.
+- `view.ts` registers the `Bridge` tab in `src/ui/registry.ts`.
+- `src/shared/bridge.ts` validates endpoint URLs (loopback `http://`/`ws://` by default, rejecting non-loopback plaintext URLs unless opted in) and native host names.

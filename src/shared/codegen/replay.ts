@@ -140,7 +140,17 @@ export function toReplay(steps: Step[], options: ReplayOptions = {}): ReplayReco
         if (hasTarget) out.push({ type: "scroll", target: "main", selectors });
         break;
       case "waitFor":
+      case "assertElement":
         if (hasTarget) out.push({ type: "waitForElement", selectors, visible: s.visible !== false });
+        break;
+      case "waitForLoad":
+        out.push({ type: "waitForExpression", expression: "document.readyState === 'complete'" });
+        break;
+      case "assertTitle":
+        out.push({ type: "waitForExpression", expression: `document.title === ${JSON.stringify(s.text ?? "")}` });
+        break;
+      case "assertUrl":
+        out.push({ type: "waitForExpression", expression: `location.href === ${JSON.stringify(s.url ?? "")}` });
         break;
       default:
         break;

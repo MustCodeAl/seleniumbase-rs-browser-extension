@@ -6,37 +6,12 @@
 
 import { ext } from "../shared/browser/api.ts";
 import { errorText } from "../shared/guards.ts";
+import { type Area, makeLock, remove, set, stored } from "./storage.ts";
 
-/** An extension storage area: `local` or `session`. */
-export type Area = chrome.storage.StorageArea;
+export { type Area, makeLock, remove, set, stored };
 
 export const local: Area = ext.storage.local;
 export const session: Area = ext.storage.session ?? ext.storage.local;
-
-/** The value stored under `key`, or `fallback`. The caller names the type it stored there with `set`. */
-export async function stored<T>(area: Area, key: string, fallback: T): Promise<T> {
-  const found: Record<string, unknown> = await area.get(key);
-  const value = found[key];
-  return value === undefined ? fallback : (value as T);
-}
-
-export function set(area: Area, key: string, value: unknown): Promise<void> {
-  return area.set({ [key]: value });
-}
-
-export function remove(area: Area, key: string): Promise<void> {
-  return area.remove(key);
-}
-
-/** A queue: runs `task`s one after another, so read-modify-write cycles cannot interleave. */
-export function makeLock(): <T>(task: () => Promise<T> | T) => Promise<T> {
-  let chain: Promise<unknown> = Promise.resolve();
-  return <T>(task: () => Promise<T> | T): Promise<T> => {
-    const run = chain.then(task);
-    chain = run.catch(() => {});
-    return run;
-  };
-}
 
 const RESTRICTED = /^(chrome|chrome-extension|edge|about|moz-extension|view-source|devtools|chrome-search|chrome-untrusted):/i;
 export const RECORDABLE = /^(https?|file):/i;

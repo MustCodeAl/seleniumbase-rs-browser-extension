@@ -121,13 +121,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     expect(lines).toEqual(["// skipped: click has no selector"]);
   });
 
-  test("files are a to-do, not a guess", () => {
-    const lines = cdpStatements(step("setFiles", { ...on("#up"), names: ["a.txt", "b.png"] })).lines;
-    expect(lines[0]).toContain("// TODO");
-    expect(lines.join("\n")).toContain('"a.txt"');
-    for (const line of lines) {
-      expect(line.startsWith("//")).toBe(true);
-    }
+  test("files emit runnable CDP DOM.setFileInputFiles calls with safe escaping", () => {
+    const lines = cdpStatements(step("setFiles", { ...on("#up"), names: ["a.txt", 'b"\\n.png'] })).lines;
+    const joined = lines.join("\n");
+    expect(joined).not.toContain("// TODO");
+    expect(joined).toContain('page.locator("#up").focus().await?;');
+    expect(joined).toContain('DOM.setFileInputFiles');
+    expect(joined).toContain('"a.txt"');
+    expect(joined).toContain('"b\\"\\\\n.png"');
+
+    const missingSel = cdpStatements(step("setFiles", { target: { selectors: [] }, names: ["a.txt"] })).lines;
+    expect(missingSel).toEqual(["// skipped: setFiles has no selector"]);
   });
 
   test("scroll and keys without a target", () => {
@@ -185,9 +189,14 @@ async fn recorded_test() -> Result<(), Box<dyn std::error::Error>> {
     expect(text).toContain('sb.click("a[title=\\"x\\\\\\"]").await?;');
   });
 
-  test("the window and wait steps", () => {
+  test("the window, wait, and file upload steps", () => {
     expect(basecaseStatements(step("viewport", { width: 800, height: 600 })).lines).toEqual(["sb.set_window_size(800, 600).await?;"]);
     expect(basecaseStatements(step("waitFor", { ...on("#done"), visible: true })).lines).toEqual(['sb.wait_for_element_visible("#done", 10).await?;']);
+    const upload = basecaseStatements(step("setFiles", { ...on("#up"), names: ['file"1.txt', "second.png"] })).lines;
+    expect(upload[0]).toBe('sb.choose_file("#up", "file\\"1.txt").await?;');
+    expect(upload[1]).toContain('"second.png"');
+    const fallbackUpload = basecaseStatements(step("setFiles", { ...on("#up"), names: [] })).lines;
+    expect(fallbackUpload).toEqual(['sb.choose_file("#up", "path/to/file").await?;']);
   });
 });
 
