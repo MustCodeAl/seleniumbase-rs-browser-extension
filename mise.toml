@@ -90,69 +90,65 @@ dir = "e2e"
 env = { CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0", RUSTDOCFLAGS = "-D warnings" }
 run = "cargo doc --no-deps"
 
-[tasks.deslop]
-description = "Run deslop static checks across the repository (TS + e2e Rust)"
-run = "deslop check"
+[tasks.unsloppy]
+description = "Run unsloppy static checks across the repository (TS + e2e Rust)"
+run = "unsloppy check"
 
-[tasks.deslop-verbose]
-description = "Run deslop static checks with every finding expanded"
-run = "deslop check --verbose"
+[tasks.unsloppy-verbose]
+description = "Run unsloppy static checks with every finding expanded"
+run = "unsloppy check --verbose"
 
-[tasks.deslop-changed]
-description = "Run strict deslop static checks on uncommitted git changes"
-run = "deslop check --changed --strict"
+[tasks.unsloppy-changed]
+description = "Run strict unsloppy static checks on uncommitted git changes"
+run = "unsloppy check --changed --strict"
 
-[tasks.deslop-gate]
-description = "Run full deslop gate verification and emit .deslop/receipt.json"
-run = "deslop gate --receipt .deslop/receipt.json"
+[tasks.unsloppy-gate]
+description = "Run full unsloppy gate verification and emit .unsloppy/receipt.json"
+run = "unsloppy gate --phase post-build --receipt .unsloppy/receipt.json"
 
-[tasks.deslop-inspect]
-description = "Inspect the latest .deslop/receipt.json gate receipt"
-run = "deslop inspect .deslop/receipt.json"
+[tasks.unsloppy-inspect]
+description = "Inspect the latest .unsloppy/receipt.json gate receipt"
+run = "unsloppy inspect .unsloppy/receipt.json"
 
-[tasks.deslop-doctor]
+[tasks.unsloppy-doctor]
 description = "Check installed toolchains and RUSTC_WRAPPER/cache conflicts"
-run = "deslop doctor"
+run = "unsloppy doctor"
 
-[tasks.deslop-deps]
+[tasks.unsloppy-deps]
 description = "Inspect Cargo.lock for duplicate crates, git sources, native TLS, and features"
 dir = "e2e"
-run = "deslop deps"
+run = "unsloppy deps"
 
-[tasks.deslop-dsm]
+[tasks.unsloppy-dsm]
 description = "Render workspace Dependency Structure Matrix (DSM) and check crate layering"
 dir = "e2e"
-run = "deslop dsm"
+run = "unsloppy dsm"
 
-[tasks.deslop-timings]
+[tasks.unsloppy-timings]
 description = "Analyze latest cargo build --timings HTML and rank slowest/duplicate crates"
 dir = "e2e"
-run = "deslop timings"
-
-[tasks.deslopfy]
-description = "Run cargo-deslopfy static hygiene audit on the e2e crate"
-dir = "e2e"
-run = "cargo deslopfy"
+run = "unsloppy timings"
 
 [tasks.tokensave-sync]
 description = "Synchronize the local TokenSave code graph index"
 run = "tokensave sync"
 
 [tasks.gate]
-description = "Unit tests, lint (typecheck, manifest rules, web-ext), and e2e lint"
+description = "Unit tests, lint (typecheck, manifest rules, web-ext), e2e lint, and unsloppy-gate"
 run = [
   { task = "test" },
   { task = "lint" },
   { task = "e2e:lint" },
+  { task = "unsloppy-gate" },
 ]
 
 [tasks.gate-release]
-description = "Full release gate: build, unit tests, lint (manifest + web-ext), deslop-gate (TS + e2e Rust checks)"
+description = "Full release gate: build, unit tests, lint (manifest + web-ext), and unsloppy-gate (TS + e2e Rust checks)"
 run = [
   { task = "build" },
   { task = "test" },
   { task = "lint" },
-  { task = "deslop-gate" },
+  { task = "unsloppy-gate" },
 ]
 
 [tasks.nextest-gate]

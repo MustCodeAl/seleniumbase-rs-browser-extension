@@ -1,3 +1,7 @@
 {
-  "enabled": false
+  "background": "background.ts",
+  "panelViews": "view.ts",
+  "manifest": {
+    "optional_permissions": ["nativeMessaging"]
+  }
 }

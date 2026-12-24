@@ -3,6 +3,8 @@
   "entry": [
     "scripts/lint.ts",
     "src/background/index.ts",
+    "src/bridge/background.ts",
+    "src/converter/background.ts",
     "src/recorder/background.ts",
     "src/recorder/content.ts",
     "src/inspector/background.ts",

@@ -5,7 +5,8 @@
 
 import { fnIdent, rustStr } from "../rust.ts";
 import { type Step, pickSelector } from "../steps.ts";
-import { type ProgramOptions, SELENIUM_KEYS, entryAttribute, filesTodo, intLiteral, secretNote, skipped } from "./common.ts";
+import { type ProgramOptions, SELENIUM_KEYS, entryAttribute, filePathLiterals, intLiteral, secretNote, skipped } from "./common.ts";
+import { commentText } from "../rust.ts";
 
 /** The statements for one step, without indentation. */
 export function basecaseStatements(s: Step): { lines: string[] } {
@@ -83,9 +84,13 @@ export function basecaseStatements(s: Step): { lines: string[] } {
       break;
     }
     case "setFiles":
-      lines.push(
-        ...filesTodo(s.names, `sb.choose_file(${sel ?? '"..."'}, "path/to/the/file").await?;`),
-      );
+      if (needTarget()) {
+        const paths = filePathLiterals(s.names);
+        lines.push(`sb.choose_file(${sel}, ${paths[0]}).await?;`);
+        if (paths.length > 1) {
+          lines.push(`// additional selected files: ${commentText(paths.slice(1).join(", "))}`);
+        }
+      }
       break;
     case "scroll": {
       const x = intLiteral(s.x);
@@ -106,6 +111,42 @@ export function basecaseStatements(s: Step): { lines: string[] } {
         const method = s.visible === false ? "wait_for_element_present" : "wait_for_element_visible";
         lines.push(`sb.${method}(${sel}, 10).await?;`);
       }
+      break;
+    case "assertText":
+      if (needTarget()) lines.push(`sb.assert_text(${rustStr(s.text ?? "")}, ${sel}).await?;`);
+      break;
+    case "assertExactText":
+      if (needTarget()) lines.push(`sb.assert_exact_text(${rustStr(s.text ?? "")}, ${sel}).await?;`);
+      break;
+    case "assertElement":
+      if (needTarget()) lines.push(`sb.assert_element(${sel}).await?;`);
+      break;
+    case "assertTitle":
+      lines.push(`sb.assert_title(${rustStr(s.text ?? "")}).await?;`);
+      break;
+    case "assertUrl":
+      lines.push(`sb.assert_url(${rustStr(s.url ?? "")}).await?;`);
+      break;
+    case "waitForLoad":
+      lines.push("sb.wait_for_ready_state_complete().await?;");
+      break;
+    case "sleep": {
+      const ms = intLiteral(s.durationMs);
+      if (ms === null || Number(ms) < 0) lines.push(skipped("sleep has no duration"));
+      else {
+        const secs = (Number(ms) / 1000).toFixed(3).replace(/\.?0+$/, "");
+        lines.push(`sb.sleep(${secs.includes(".") ? secs : `${secs}.0`}).await;`);
+      }
+      break;
+    }
+    case "screenshot": {
+      const path = typeof s.value === "string" && s.value !== "" ? s.value : "screenshot.png";
+      lines.push(`sb.save_screenshot(${rustStr(path)}).await?;`);
+      break;
+    }
+    case "evaluate":
+      if (typeof s.value !== "string" || s.value === "") lines.push(skipped("evaluate has no script"));
+      else lines.push(`sb.execute_script(${rustStr(s.value)}).await?;`);
       break;
     case "unsupported":
       lines.push(skipped(s.description ?? "a step with no equivalent"));

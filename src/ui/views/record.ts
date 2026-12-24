@@ -27,6 +27,15 @@ const TYPE_LABELS: Record<StepType, string> = {
   scrollIntoView: "scroll to",
   viewport: "window",
   waitFor: "wait",
+  assertText: "assert text",
+  assertExactText: "assert exact",
+  assertElement: "assert element",
+  assertTitle: "assert title",
+  assertUrl: "assert url",
+  waitForLoad: "wait load",
+  sleep: "sleep",
+  screenshot: "screenshot",
+  evaluate: "eval",
   unsupported: "skipped",
 };
 
@@ -49,6 +58,21 @@ function summarize(s: Step): string {
       return `x ${s.x ?? 0}, y ${s.y ?? 0}`;
     case "viewport":
       return `${s.width} x ${s.height}`;
+    case "assertText":
+    case "assertExactText":
+      return `${selector}  has  ${JSON.stringify(s.text ?? "")}`;
+    case "assertTitle":
+      return JSON.stringify(s.text ?? "");
+    case "assertUrl":
+      return s.url ?? "";
+    case "sleep":
+      return `${s.durationMs ?? 0} ms`;
+    case "screenshot":
+      return s.value ?? "screenshot.png";
+    case "evaluate":
+      return s.value ?? "";
+    case "waitForLoad":
+      return "readyState complete";
     case "unsupported":
       return s.description ?? "";
     default:
@@ -162,7 +186,7 @@ registerView({
         if (!refreshScheduled) return;
         refreshScheduled = false;
         if (localMutations > 0) return;
-        void refresh();
+        refresh().catch((error: unknown) => ctx.notify(errorText(error)));
       });
     }
 
@@ -296,7 +320,7 @@ registerView({
           updatePreview();
         }),
       );
-      const exportNow = async (): Promise<ExportedFile> => ctx.call(MSG.RECORDER_EXPORT, { format, name: state.name, entry: state.settings.entry });
+      const exportNow = (): Promise<ExportedFile> => ctx.call(MSG.RECORDER_EXPORT, { format, name: state.name, entry: state.settings.entry });
       root.replaceChildren(
         h(
           "div",
@@ -324,6 +348,6 @@ registerView({
 
     ctx.onChange("recorder", scheduleRefresh);
     draw();
-    void refresh();
+    refresh().catch((error: unknown) => ctx.notify(errorText(error)));
   },
 });

@@ -5,5 +5,11 @@
 // shape in Firefox's, whose own declarations (`typeof browser`) are a different
 // type, so the one cast is here and nowhere else.
 
-// SAFETY: Firefox WebExtension `browser` implements the same Manifest V3 API surface used here.
-export const ext: typeof chrome = (globalThis.browser as unknown as typeof chrome | undefined) ?? globalThis.chrome;
+export const ext: typeof chrome = new Proxy({} as typeof chrome, {
+  get(_target, prop) {
+    // SAFETY: Firefox WebExtension `browser` implements the same Manifest V3 API surface used here.
+    const impl = (globalThis.browser as unknown as typeof chrome | undefined) ?? globalThis.chrome;
+    const value: unknown = Reflect.get(impl as object, prop, impl);
+    return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(impl) : value;
+  },
+});

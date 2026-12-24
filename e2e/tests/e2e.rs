@@ -382,7 +382,15 @@ async fn records_exports_and_replays_in_chrome() {
             .run_script("[...document.querySelectorAll('[role=tab]')].map(t => t.textContent)")
             .await
             .expect("the script runs"),
-        json!(["Record", "Inspect", "Page"])
+        json!([
+            "Record",
+            "Inspect",
+            "Diagnostics",
+            "Page",
+            "Stream",
+            "Convert",
+            "Bridge"
+        ])
     );
     panel
         .snapshot("panel-record")
@@ -752,6 +760,114 @@ async fn inspector_selectors_match_one_element_each() {
             .snapshot(&format!("panel-{view}"))
             .await
             .expect("the screenshot is saved");
+    }
+
+    // Smoke-check the remaining registered tabs: Diagnostics, Stream, Convert, and Bridge.
+    {
+        let diag_panel = Ext::open(
+            &browser,
+            &id,
+            &format!("ui/panel.html?tabId={tab}&view=diagnostics"),
+        )
+        .await
+        .expect("diagnostics panel opens");
+        eventually(
+            "diagnostics inspect button",
+            Duration::from_secs(10),
+            || async {
+                let ready = diag_panel
+                    .run_script(
+                        "Boolean(document.querySelector('#view-diagnostics button.primary'))",
+                    )
+                    .await
+                    .ok()?;
+                (ready == json!(true)).then_some(())
+            },
+        )
+        .await;
+        diag_panel
+            .run_script("document.querySelector('#view-diagnostics button.primary').click()")
+            .await
+            .expect("clicks diagnostics button");
+        eventually("diagnostics report cards", Duration::from_secs(15), || async {
+            let ok = diag_panel
+                .run_script("document.querySelector('#view-diagnostics').innerText.includes('Anti-Bot Stealth Score')")
+                .await
+                .ok()?;
+            (ok == json!(true)).then_some(())
+        })
+        .await;
+    }
+
+    {
+        let stream_panel = Ext::open(
+            &browser,
+            &id,
+            &format!("ui/panel.html?tabId={tab}&view=stream"),
+        )
+        .await
+        .expect("stream panel opens");
+        eventually("stream controls", Duration::from_secs(10), || async {
+            let text = stream_panel
+                .run_script("document.querySelector('#view-stream').innerText")
+                .await
+                .ok()?;
+            let s = text.as_str()?;
+            (s.contains("All (") && s.contains("Network (")).then_some(())
+        })
+        .await;
+    }
+
+    {
+        let convert_panel = Ext::open(
+            &browser,
+            &id,
+            &format!("ui/panel.html?tabId={tab}&view=convert"),
+        )
+        .await
+        .expect("convert panel opens");
+        eventually("convert textarea", Duration::from_secs(10), || async {
+            let ready = convert_panel
+                .run_script("Boolean(document.querySelector('#conv-source'))")
+                .await
+                .ok()?;
+            (ready == json!(true)).then_some(())
+        })
+        .await;
+        convert_panel
+            .run_script(
+                "(() => { const el = document.querySelector('#conv-source'); el.value = 'self.open(\"https://example.com\")'; el.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#view-convert button.primary').click(); })()",
+            )
+            .await
+            .expect("runs conversion");
+        eventually("converted rust output", Duration::from_secs(10), || async {
+            let code = convert_panel
+                .run_script("document.querySelector('#view-convert pre code')?.textContent ?? ''")
+                .await
+                .ok()?;
+            code.as_str()?.contains("example.com").then_some(())
+        })
+        .await;
+    }
+
+    {
+        let bridge_panel = Ext::open(
+            &browser,
+            &id,
+            &format!("ui/panel.html?tabId={tab}&view=bridge"),
+        )
+        .await
+        .expect("bridge panel opens");
+        eventually("bridge controls", Duration::from_secs(10), || async {
+            let ok = bridge_panel
+                .run_script(
+                    "Boolean(document.querySelector('#bridge-transport') && document.querySelector('#bridge-url') && document.querySelector('#view-bridge [role=\"status\"]'))",
+                )
+                .await
+                .ok()?;
+            (ok == json!(true)).then_some(())
+        })
+        .await;
     }
 
     let panel = Ext::open(

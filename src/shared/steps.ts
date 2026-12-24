@@ -37,7 +37,9 @@ export { selectorSyntax };
 /** Every type of step, in the order the model above lists them. */
 const STEP_TYPE_LIST = [
   "navigate", "click", "doubleClick", "rightClick", "hover", "change", "setValue", "select", "check",
-  "uncheck", "keyPress", "setFiles", "scroll", "scrollIntoView", "viewport", "waitFor", "unsupported",
+  "uncheck", "keyPress", "setFiles", "scroll", "scrollIntoView", "viewport", "waitFor",
+  "assertText", "assertExactText", "assertElement", "assertTitle", "assertUrl",
+  "waitForLoad", "sleep", "screenshot", "evaluate", "unsupported",
 ] as const;
 
 export type StepType = (typeof STEP_TYPE_LIST)[number];
@@ -84,6 +86,7 @@ export interface Step {
   index?: number | undefined;
   width?: number | undefined;
   height?: number | undefined;
+  durationMs?: number | undefined;
   visible?: boolean | undefined;
   /** The step loaded a page as its effect. */
   navigates?: boolean | undefined;
@@ -212,7 +215,7 @@ export function sanitizeStep(raw: unknown): Step | null {
     const value = str(raw[field], field === "value" ? 10000 : MAX_TEXT);
     if (value !== undefined) out[field] = value;
   }
-  for (const field of ["x", "y", "offsetX", "offsetY", "index", "width", "height"] as const) {
+  for (const field of ["x", "y", "offsetX", "offsetY", "index", "width", "height", "durationMs"] as const) {
     const value = num(raw[field]);
     if (value !== undefined) out[field] = value;
   }

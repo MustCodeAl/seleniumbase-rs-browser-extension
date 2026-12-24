@@ -12,22 +12,22 @@ The full guide is part of the seleniumbase-rs documentation site:
 | **Recorder** | Start and stop recording from the toolbar popup (or the Chrome side panel, or the Firefox sidebar). Clicks, double clicks, typing (one step per field), selects, checkboxes, key presses (Enter, Escape, arrows), file inputs (the file name only) and, if you turn it on, scrolls become steps you can edit, reorder and delete. Export as a seleniumbase-rs **pure CDP** Rust test, a **BaseCase** Rust test, or a **Chrome DevTools Recorder** JSON file (the `@puppeteer/replay` format that `sbrs import-puppeteer` reads). |
 | **Inspector** | Pick an element (hover, click; Escape cancels) and see its selectors, each with the number of elements it matches, and calls to copy for both engines (`page.locator(...).click()`, `sb.click(...)`, ...). The **Page** tab shows what the page sees: `navigator.webdriver`, user agent and client hints, languages, platform, hardware, screen and window sizes, time zone, WebGL vendor and renderer, a canvas hash, plugin counts, permission states and headless markers, and copies, exports and imports it as the JSON of seleniumbase-rs's `Fingerprint` (see below). |
 | **DevTools Recorder export** (Chrome, Edge) | Adds "seleniumbase-rs (pure CDP)" and "seleniumbase-rs (BaseCase)" to the Export menu of the DevTools Recorder panel. |
+| **Converter** | Paste or load Selenium IDE (`.side`), Playwright (JS/TS), Puppeteer / Chrome DevTools Recorder JSON, or Python SeleniumBase scripts in the **Convert** tab to auto-detect the format, translate steps into `seleniumbase-rs` BaseCase Rust, pure CDP Rust, or Replay JSON, and inspect warnings for any unsupported statements. |
+| **Bridge** | Connect from the **Bridge** tab to a local `seleniumbase-rs` / `sbrs-mcp` / `seleniumbase-rs-web` process over HTTP JSON, WebSocket, or optional Chrome `nativeMessaging` (loopback `http://`/`ws://` allowed by default; remote endpoints require `https://`/`wss://` or explicit opt-in), ping latency, and push recorded steps. |
 
-Nothing is sent anywhere. Recordings are kept in the extension's own storage and leave it only when you press
-Download, Copy or Export. The value of a password or payment field is never read, so it cannot be recorded; the
-generated code reads it from an environment variable instead (`RECORDED_PASSWORD`, ...).
+Recordings and conversions stay in the browser until you press Download, Copy, Export, or Push Recorded Steps in the Bridge tab. The value of a password or payment field is never read, so it cannot be recorded; the generated code reads it from an environment variable instead (`RECORDED_PASSWORD`, ...).
 
-The Rust it writes is for seleniumbase-rs 0.7.0. A pure CDP program imports Tokio with
+The Rust it writes is for seleniumbase-rs 0.18.0. A pure CDP program imports Tokio with
 `use seleniumbase_rs::tokio;` and a BaseCase program with `use seleniumbase_rs::{tokio, BaseCase, BrowserConfig};`,
 both before `#[tokio::main]` or `#[tokio::test]`. `Locator::type_text` empties a field before it types, so a
 recorded field is typed with that call alone; the text assertions take the text first; and the Page tab's JSON is
-the `Fingerprint` that 0.7.0 reads (fingerprint API v2). `e2e/` compiles every export against tag `v0.8.6`, and
+the `Fingerprint` that 0.18.0 reads (fingerprint API v2). `e2e/` compiles every export against tag `v0.18.0`, and
 `tests/golden/` holds what its `ActionRecorder` writes for the actions both know.
 
 ### The Page tab: capture, copy, export, import
 
 The Page tab reads what the page's own scripts see and writes it as the JSON of a seleniumbase-rs `Fingerprint`
-(fingerprint API v2, seleniumbase-rs 0.7): one entry per setting, each its value (`"timezone": "Europe/Paris"`,
+(fingerprint API v2, seleniumbase-rs 0.18): one entry per setting, each its value (`"timezone": "Europe/Paris"`,
 `"screen": { "width": 1512, "height": 982 }`). A setting the page cannot tell (the position, the fonts, a proxy,
 the WebRTC addresses) is left out, which seleniumbase-rs reads as "natural". The only word it writes is `"off"`,
 for `client_hints` on a secure page of a browser that has no `navigator.userAgentData` (Firefox, Safari).
@@ -91,14 +91,17 @@ src/
     selectors.ts           generateSelectors(): candidates in order of preference, each with its match count
     steps.ts               the step model, merging typing, masking secrets, sanitising incoming steps
     codegen/               cdp.ts, basecase.ts, replay.ts (DevTools Recorder JSON, both ways), index.ts
+    converter/             format detection and parsers for Selenium IDE, Playwright, Puppeteer, and Python SeleniumBase
+    bridge.ts              endpoint URL / native host validation and bridge configuration types
     browser/               api.ts, dom.ts, clipboard.ts, pagearena.ts
     fingerprint/           fingerprint.ts (API v2 JSON), fingerprint-file.ts (validate & compare), diagnostics.ts, rust-context.ts
     rust.ts                rustStr() and friends: everything recorded goes into Rust through these
     calls.ts, protocol.ts, download.ts, pickview.ts, guards.ts
-  background/            the router: registerHandler(type, handler, from); store.ts helpers
+  background/            the router: registerHandler(type, handler, from); store.ts and storage.ts helpers
   recorder/  inspector/  devtools-recorder/    one folder per feature (see below)
   ui/                    the panel (popup, side panel, sidebar) and its views
-  bridge/  converter/    placeholders: disabled features waiting for their code
+  bridge/                live HTTP/WebSocket/nativeMessaging bridge to a local seleniumbase-rs process
+  converter/             in-browser script converter (Convert tab + converter/convert handler)
 scripts/build.ts         src/ to dist/<browser>/ and zips
 scripts/lint.ts          the source rules (scripts/rules.ts), the manifest rules, web-ext lint
 tests/                   bun test
@@ -124,7 +127,9 @@ open it with `ext.runtime.getURL("<feature>/page.html")`; to make it reachable f
 `web_accessible_resources` in the feature's `manifest`. **To add a permission**, put it in the feature's
 `manifest` (`permissions`, `optional_permissions`, `optional_host_permissions`, ...) and add it to the allow
 list in `scripts/lint.ts` on purpose. Static `host_permissions` and `content_scripts` are not used: the extension
-injects its scripts into the tab you point it at (`activeTab`), or into any tab once you allow all sites.
+injects its scripts into the tab you point it at (`activeTab`), or into any tab once you allow all sites. The
+`bridge` feature declares `"optional_permissions": ["nativeMessaging"]`, which is only requested on user gesture if
+you choose Chrome Native Messaging as the bridge transport.
 
 **Messages** (`src/shared/protocol.ts`): `{ v: 1, type: "<feature>/<name>", ...payload }`, answered with
 `{ ok: true, ...data }` or `{ ok: false, error }`. The panel talks to the background with

@@ -45,9 +45,9 @@ function walk(dir: string): string[] {
 }
 
 describe("features", () => {
-  test("every enabled folder is found, the placeholders are not", () => {
-    expect(discoverFeatures().map((f) => f.name)).toEqual(["devtools-recorder", "inspector", "recorder", "ui"]);
-    expect(result.features).toEqual(["devtools-recorder", "inspector", "recorder", "ui"]);
+  test("every enabled folder is found", () => {
+    expect(discoverFeatures().map((f) => f.name)).toEqual(["bridge", "converter", "devtools-recorder", "inspector", "recorder", "ui"]);
+    expect(result.features).toEqual(["bridge", "converter", "devtools-recorder", "inspector", "recorder", "ui"]);
   });
 });
 
@@ -73,8 +73,9 @@ describe("chrome", () => {
     expect(m().devtools_page).toBe("devtools-recorder/devtools.html");
     expect(m().action.default_popup).toBe("ui/panel.html");
   });
-  test("the fewest permissions: activeTab, optional hosts, no static host access", () => {
+  test("the fewest permissions: activeTab, optional nativeMessaging, optional hosts, no static host access", () => {
     expect([...m().permissions].sort()).toEqual(["activeTab", "scripting", "sidePanel", "storage"]);
+    expect(m().optional_permissions).toEqual(["nativeMessaging"]);
     expect(m().optional_host_permissions).toEqual(["<all_urls>"]);
     expect(m().host_permissions).toBeUndefined();
     expect(m().content_scripts).toBeUndefined();
@@ -113,10 +114,10 @@ describe("the Page tab's Capture again, Copy, Export and Import", () => {
   // Export is a Blob behind an `<a download>` (src/shared/download.ts), which every extension page may do, so
   // the manifests list no `downloads` permission. A new permission would have to be listed here and in
   // scripts/lint.ts on purpose.
-  test.each(browsers)("%s: the manifest asks for nothing beyond what it did before they were added", (browser) => {
+  test.each(browsers)("%s: the manifest keeps static permissions minimal and only adds optional nativeMessaging", (browser) => {
     const expected = browser === "chrome" ? ["activeTab", "scripting", "sidePanel", "storage"] : ["activeTab", "scripting", "storage"];
     expect([...manifestOf(browser).permissions].sort()).toEqual(expected);
-    expect(manifestOf(browser).optional_permissions).toBeUndefined();
+    expect(manifestOf(browser).optional_permissions).toEqual(["nativeMessaging"]);
     expect(manifestOf(browser).optional_host_permissions).toEqual(["<all_urls>"]);
     expect(manifestOf(browser).host_permissions).toBeUndefined();
   });

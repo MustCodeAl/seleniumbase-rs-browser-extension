@@ -48,13 +48,10 @@ export function secretNote(step: Step): { variable: string; comment: string } {
   return { variable, comment: `// the value of this field was not recorded: set ${variable}` };
 }
 
-/** The comment lines for a file input: the recording keeps the name, not the path. */
-export function filesTodo(names: string[] | undefined, callText: string): string[] {
-  const list = (names ?? []).map((n) => rustStr(n)).join(", ");
-  return [
-    `// TODO: choose the file${(names ?? []).length === 1 ? "" : "s"} ${commentText(list)}; the recording keeps the name, not the path`,
-    `// ${commentText(callText)}`,
-  ];
+/** Safely escaped Rust string literals for recorded file names (defaults to `"path/to/file"`). */
+export function filePathLiterals(names: string[] | undefined): string[] {
+  const cleaned = (names ?? []).filter((name) => typeof name === "string" && name.length > 0);
+  return cleaned.length > 0 ? cleaned.map((name) => rustStr(name)) : [rustStr("path/to/file")];
 }
 
 export function entryAttribute(entry: Entry, ident: string): string {
