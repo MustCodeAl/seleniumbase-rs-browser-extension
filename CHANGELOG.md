@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-26
+
+### Added
+
+- **External IDE, Editor & Raycast Integrations (`integrations/`)**: Moved the Antigravity (`integrations/antigravity/`), JetBrains / RustRover (`integrations/jetbrains/`), Neovim (`integrations/neovim/` with `lua/sbrs.lua` and `mcphub-servers.json`), VS Code (`integrations/vscode/`), Zed (`integrations/zed/`), and Raycast TypeScript extension (`integrations/raycast/`) from core `seleniumbase-rs` into `seleniumbase-rs-companion` so companion editor and launcher tooling ships alongside the browser extensions.
+
+### Changed
+
+- **Sync documentation and `context7.json`**: Updated `README.md`, `package.json`, `mise.toml`, and `context7.json` to document `integrations/` alongside the Manifest V3 browser extension, Bridge, and Converter features.
+
 ## [0.1.2] - 2026-12-24
 
 ### Added

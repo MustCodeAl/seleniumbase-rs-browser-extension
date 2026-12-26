@@ -1,11 +1,13 @@
 # seleniumbase-rs companion
 
-Browser extensions for [seleniumbase-rs](https://github.com/MustCodeAl/seleniumbase-rs), the Rust port of
+Browser extensions and external IDE/launcher integrations for [seleniumbase-rs](https://github.com/MustCodeAl/seleniumbase-rs), the Rust port of
 SeleniumBase. One source tree builds Manifest V3 extensions for Chrome (also Edge and other Chromium
-browsers) and Firefox. The source is strict TypeScript, bundled with Bun.
+browsers) and Firefox, while `integrations/` holds ready-to-use templates and extensions for Antigravity,
+JetBrains/RustRover, Neovim, VS Code, Zed, and Raycast. The browser extension source is strict TypeScript, bundled with Bun.
 
-The full guide is part of the seleniumbase-rs documentation site:
-[Browser extension](https://mustcodeal-seleniumbase-rs.docs7.io/ecosystem/browser-extension).
+The full guides live on the seleniumbase-rs documentation site:
+[Browser extension](https://mustcodeal-seleniumbase-rs.docs7.io/ecosystem/integrations/browser-extension) and
+[IDE integrations & Raycast](https://mustcodeal-seleniumbase-rs.docs7.io/ecosystem/integrations/ide-integrations).
 
 | Feature | What it does |
 | --- | --- |
@@ -41,6 +43,21 @@ for `client_hints` on a secure page of a browser that has no `navigator.userAgen
   seleniumbase-rs 0.4 and earlier (`screen_width`, `webgl_vendor`, `flags`, ...) is refused with each field named, as
   is bad JSON or an `"off"` where seleniumbase-rs refuses one. The file is read and compared inside the panel;
   nothing is uploaded. In Firefox the toolbar popup can close when the file dialog opens; use the sidebar for Import.
+
+## External IDE, Editor & Raycast Integrations (`integrations/`)
+
+Editor templates, Lua helpers, and the Raycast extension live under `integrations/`:
+
+| Tool | Directory | What is included |
+| --- | --- | --- |
+| **Google Antigravity** | `integrations/antigravity/` | Starter `plugin.json`, `mcp_config.json`, `rules/sbrs.md`, and `skills/sbrs-testing/SKILL.md` |
+| **JetBrains / RustRover** | `integrations/jetbrains/` | Junie / AI Assistant `junie-mcp.json` snippet and external-tool run configs |
+| **Neovim (`mcphub.nvim`)** | `integrations/neovim/` | `mcphub-servers.json` and zero-dependency `lua/sbrs.lua` (`:SbrsDevtools`, `:SbrsRecord`, `:SbrsReplay`, `:SbrsMcpInstall`) |
+| **Visual Studio Code** | `integrations/vscode/` | Workspace `mcp.json` and `tasks.json` |
+| **Zed** | `integrations/zed/` | `context_servers` `settings.json` and `tasks.json` |
+| **Raycast (macOS & Windows)** | `integrations/raycast/` | 5-command TypeScript Raycast extension (`open-devtools`, `run-tests`, `inspect-logs`, `manage-plugins`, `mcp-status`) with unit tests |
+
+See each directory's README or [IDE integrations & Raycast](https://mustcodeal-seleniumbase-rs.docs7.io/ecosystem/integrations/ide-integrations) for setup steps.
 
 ## Install from source
 
