@@ -1,9 +1,9 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "seleniumbase-rs browser extension (Companion)",
-  "description": "Manifest V3 browser extension for Chrome, Edge and Firefox, formerly seleniumbase-rs-companion, for seleniumbase-rs (the Rust port of SeleniumBase): records clicks and typing as Rust tests (pure CDP or BaseCase) or Chrome DevTools Recorder JSON, picks elements for selectors with match counts, and reports what a page sees as Fingerprint-shaped JSON.",
+  "projectTitle": "seleniumbase-rs Companion (Browser Extension, IDE & Raycast Integrations)",
+  "description": "Companion tooling for seleniumbase-rs (the Rust port of SeleniumBase): Manifest V3 browser extensions for Chrome, Edge, and Firefox (Recorder, Inspector, Fingerprint Page tab, In-Browser Script Converter, Live Bridge, DevTools Recorder export) plus external integrations under integrations/ for Antigravity, JetBrains/RustRover, Neovim (mcphub.nvim + lua/sbrs.lua), VS Code, Zed, and Raycast.",
   "branch": "main",
-  "folders": ["e2e", "src/bridge", "src/converter"],
+  "folders": ["e2e", "src/bridge", "src/converter", "integrations"],
   "excludeFolders": [
     "node_modules",
     "dist",
@@ -31,7 +31,8 @@
     "A recording exports as a pure CDP Rust test (seleniumbase_rs::sb_cdp Browser, Page, Locator), a BaseCase test (seleniumbase_rs::BaseCase), or Chrome DevTools Recorder JSON that sbrs import-puppeteer reads.",
     "Generated tests need seleniumbase-rs, which is not on crates.io: seleniumbase-rs = { git = \"https://github.com/MustCodeAl/seleniumbase-rs\", tag = \"v0.18.0\" }. The e2e crate compiles exports against v0.18.0 (and seleniumbase-rs-stealth v0.18.0 for Fingerprint assertions).",
     "A password field, or one whose autocomplete, name, id, placeholder or aria-label marks a card number, CVC, SSN, IBAN, one-time code or secret, is never read. Generated code reads RECORDED_<LABEL> (for example RECORDED_PASSWORD) from the environment.",
-    "Each src/<name>/ folder with a feature.json is a feature, and \"enabled\": false skips it. Fields: background, scripts, panelEntry, panelViews, manifest, chrome, firefox; they name .ts sources, and the build writes .js files. src/bridge and src/converter are disabled placeholders with no code.",
+    "Each src/<name>/ folder with a feature.json is a feature, and \"enabled\": false skips it. Fields: background, scripts, panelEntry, panelViews, manifest, chrome, firefox; they name .ts sources, and the build writes .js files. Both src/bridge and src/converter are active features.",
+    "External IDE and launcher integrations live under integrations/: antigravity, jetbrains, neovim (mcphub-servers.json + lua/sbrs.lua), raycast (5-command TypeScript Raycast extension), vscode, and zed.",
     "Messages are { v: 1, type: \"<feature>/<name>\", ...payload }, answered with { ok: true, ...data } or { ok: false, error }. Register a handler with registerHandler(type, handler, from) in src/background/router.ts; from is \"ui\" (default), \"content\" or \"any\".",
     "The manifest has no static host_permissions and no content_scripts: it uses activeTab and scripting, and asks for optional <all_urls> access at Start recording. Add a new permission on purpose to the allow list in scripts/lint.ts.",
     "Limits: steps in iframes and shadow roots are not recorded, only the tab recording started in is followed, file inputs keep the file name and not the path, and Safari is not built."

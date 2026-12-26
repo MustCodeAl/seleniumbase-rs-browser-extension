@@ -22,6 +22,15 @@ run = "bun run scripts/build.ts"
 description = "Unit tests: selectors, code generators, steps, manifest"
 run = "bun test"
 
+[tasks."raycast:test"]
+description = "Type-check and run unit tests for the Raycast extension under integrations/raycast"
+dir = "integrations/raycast"
+run = [
+  "bun install --frozen-lockfile",
+  "npm run typecheck",
+  "npm test",
+]
+
 [tasks.typecheck]
 description = "tsc over the extension (src/) and the Bun side (scripts/, tests/)"
 run = "bun run typecheck"

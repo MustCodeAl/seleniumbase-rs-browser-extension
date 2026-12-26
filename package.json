@@ -1,9 +1,9 @@
 {
   "name": "seleniumbase-rs-companion",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
-  "description": "Browser extensions that record, inspect and export tests for seleniumbase-rs",
+  "description": "Browser extensions, IDE configs, Neovim helper, and Raycast extension for seleniumbase-rs",
   "license": "MIT",
   "scripts": {
     "build": "\"$npm_execpath\" scripts/build.ts",
